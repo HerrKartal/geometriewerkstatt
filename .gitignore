@@ -1,0 +1,5 @@
+# Nur die veröffentlichte Seite hochladen – alle Arbeitsversionen bleiben lokal.
+*
+!.gitignore
+!index.html
+!qr-code.png
