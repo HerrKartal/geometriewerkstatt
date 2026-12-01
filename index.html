@@ -8,18 +8,42 @@
     />
     <title>Geometriewerkstatt</title>
     <style>
+      :root {
+        --paper-bg: #faf8f2;
+        --glass-bg: rgba(255, 255, 255, 0.86);
+        --glass-bg-strong: rgba(255, 255, 255, 0.94);
+        --glass-border: rgba(255, 255, 255, 0.92);
+        --glass-ring: rgba(15, 23, 42, 0.08);
+        --glass-shadow:
+          0 12px 32px rgba(15, 23, 42, 0.11),
+          0 2px 8px rgba(15, 23, 42, 0.05);
+        --accent: #4361ee;
+        --accent-dark: #364fc7;
+        --accent-soft: rgba(67, 97, 238, 0.13);
+        --success: #22c55e;
+        --success-dark: #16a34a;
+        --pin-orange: #f59e0b;
+        --text-main: #1e293b;
+        --text-muted: #64748b;
+        --top-offset: calc(12px + env(safe-area-inset-top, 0px));
+        --dock-bottom: calc(14px + env(safe-area-inset-bottom, 0px));
+        --dock-h: 64px;
+        --above-dock: calc(var(--dock-bottom) + var(--dock-h) + 10px);
+      }
       * {
         box-sizing: border-box;
       }
       body {
         font-family:
-          "Segoe UI",
           -apple-system,
           BlinkMacSystemFont,
+          "Segoe UI",
+          Roboto,
           sans-serif;
-        background-color: #f0f2f5;
-        display: flex;
-        flex-direction: column;
+        background-color: var(--paper-bg);
+        color: var(--text-main);
+        position: relative;
+        width: 100vw;
         height: 100vh;
         height: 100dvh;
         margin: 0;
@@ -28,149 +52,413 @@
         user-select: none;
         -webkit-user-select: none;
       }
-      #toolbar {
+
+      /* ===== VARIANTE C: SCHWEBENDE GLAS-CHIPS OBEN ===== */
+      .top-floating-bar {
+        position: fixed;
+        top: var(--top-offset);
+        left: calc(12px + env(safe-area-inset-left, 0px));
+        right: calc(12px + env(safe-area-inset-right, 0px));
+        z-index: 950;
         display: flex;
-        gap: 8px;
-        padding: 12px 16px;
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(10px);
-        -webkit-backdrop-filter: blur(10px);
-        border-bottom: 1px solid rgba(0, 0, 0, 0.08);
-        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-        z-index: 50;
-        overflow-x: auto;
         align-items: center;
-        -webkit-overflow-scrolling: touch;
-        scrollbar-width: none;
+        justify-content: space-between;
+        gap: 8px;
+        pointer-events: none;
       }
-      #toolbar::-webkit-scrollbar {
+      .top-chip-group {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        pointer-events: auto;
+        flex-shrink: 0;
+      }
+      .glass-chip {
+        pointer-events: auto;
+        background: var(--glass-bg);
+        backdrop-filter: blur(20px) saturate(180%);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        border: 1px solid var(--glass-border);
+        box-shadow:
+          var(--glass-shadow),
+          0 0 0 1px var(--glass-ring);
+        border-radius: 999px;
+      }
+      .chip-icon-btn {
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
+        border: none;
+        background: transparent;
+        color: var(--text-main);
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        padding: 0;
+        transition:
+          background 0.18s ease,
+          transform 0.15s ease,
+          color 0.18s ease,
+          opacity 0.18s ease;
+      }
+      .chip-icon-btn.standalone {
+        background: var(--glass-bg);
+        backdrop-filter: blur(20px) saturate(180%);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        border: 1px solid var(--glass-border);
+        box-shadow:
+          var(--glass-shadow),
+          0 0 0 1px var(--glass-ring);
+      }
+      .chip-icon-btn svg {
+        width: 21px;
+        height: 21px;
+        fill: currentColor;
+      }
+      .chip-icon-btn:hover {
+        background: rgba(15, 23, 42, 0.06);
+      }
+      .chip-icon-btn.standalone:hover {
+        background: var(--glass-bg-strong);
+        transform: translateY(-1px);
+      }
+      .chip-icon-btn:active {
+        transform: scale(0.94);
+      }
+      .chip-icon-btn:disabled {
+        opacity: 0.35;
+        pointer-events: none;
+      }
+      .chip-pill-btn {
+        height: 44px;
+        padding: 0 15px;
+        border: 1px solid var(--glass-border);
+        border-radius: 999px;
+        background: var(--glass-bg);
+        backdrop-filter: blur(20px) saturate(180%);
+        -webkit-backdrop-filter: blur(20px) saturate(180%);
+        box-shadow:
+          var(--glass-shadow),
+          0 0 0 1px var(--glass-ring);
+        color: var(--text-main);
+        font-family: inherit;
+        font-size: 13.5px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        cursor: pointer;
+        transition: all 0.18s ease;
+      }
+      .chip-pill-btn svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+        flex-shrink: 0;
+      }
+      .chip-pill-btn:hover {
+        background: var(--glass-bg-strong);
+        transform: translateY(-1px);
+      }
+      .chip-pill-btn:active {
+        transform: scale(0.96);
+      }
+      #btn-tutorial.active {
+        background: var(--accent-soft);
+        border-color: rgba(67, 97, 238, 0.35);
+        color: var(--accent-dark);
+      }
+      .undo-redo-chip {
+        display: inline-flex;
+        align-items: center;
+        padding: 2px 4px;
+        gap: 2px;
+      }
+      .undo-redo-chip .chip-icon-btn {
+        width: 40px;
+        height: 40px;
+      }
+
+      /* ===== SCHWEBENDE TUTORIAL-PILLE (MITTE OBEN) ===== */
+      #tutorial-pill {
         display: none;
+        align-items: center;
+        gap: 8px;
+        min-height: 44px;
+        max-width: min(520px, calc(100vw - 170px));
+        padding: 5px 6px 5px 7px;
+        pointer-events: auto;
+        transition:
+          box-shadow 0.2s ease,
+          transform 0.2s ease;
+      }
+      body.tutorial-active #tutorial-pill {
+        display: inline-flex;
+      }
+      .pill-step-badge {
+        background: linear-gradient(135deg, #4f6ef7, #3b5bdb);
+        color: #fff;
+        font-size: 12px;
+        font-weight: 700;
+        padding: 5px 10px;
+        border-radius: 999px;
+        letter-spacing: 0.2px;
+        flex-shrink: 0;
+      }
+      .pill-step-trigger {
+        border: none;
+        background: transparent;
+        color: var(--text-main);
+        font-family: inherit;
+        font-size: 13.5px;
+        font-weight: 600;
+        padding: 4px 4px 4px 2px;
+        display: inline-flex;
+        align-items: center;
+        gap: 5px;
+        min-width: 0;
+        cursor: pointer;
+        text-align: left;
+      }
+      .pill-step-title {
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .pill-chevron {
+        font-size: 13px;
+        color: var(--text-muted);
+        transition: transform 0.2s ease;
+        flex-shrink: 0;
+      }
+      body.tutorial-expanded .pill-chevron {
+        transform: rotate(180deg);
+      }
+      .pill-status-dot {
+        width: 10px;
+        height: 10px;
+        border-radius: 50%;
+        background: #f59e0b;
+        margin-right: 6px;
+        flex-shrink: 0;
+        box-shadow: 0 0 0 3px rgba(245, 158, 11, 0.2);
+      }
+      #pill-next-btn {
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 4px;
+        height: 32px;
+        padding: 0 11px;
+        border: none;
+        border-radius: 999px;
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        color: #fff;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 700;
+        cursor: pointer;
+        flex-shrink: 0;
+        box-shadow: 0 3px 10px rgba(22, 163, 74, 0.32);
+        animation: pulse 1.4s ease infinite;
+      }
+      #pill-next-btn svg {
+        width: 16px;
+        height: 16px;
+        fill: currentColor;
+      }
+      #tutorial-pill.step-done .pill-status-dot {
+        display: none;
+      }
+      #tutorial-pill.step-done #pill-next-btn {
+        display: inline-flex;
+      }
+
+      /* ===== UNTERES SCHWEBENDES WERKZEUG-DOCK (#toolbar) ===== */
+      #toolbar {
+        position: fixed;
+        bottom: var(--dock-bottom);
+        left: 50%;
+        transform: translateX(-50%);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 7px 10px;
+        background: var(--glass-bg);
+        backdrop-filter: blur(22px) saturate(180%);
+        -webkit-backdrop-filter: blur(22px) saturate(180%);
+        border: 1px solid var(--glass-border);
+        border-radius: 26px;
+        box-shadow:
+          var(--glass-shadow),
+          0 0 0 1px var(--glass-ring);
+        z-index: 900;
+        max-width: calc(100vw - 16px);
       }
       .tool-group {
         display: flex;
-        gap: 6px;
+        gap: 5px;
         align-items: center;
         flex-shrink: 0;
       }
-      .spacer {
-        flex: 1;
-      }
       .separator {
         width: 1px;
-        height: 35px;
-        background: linear-gradient(
-          to bottom,
-          transparent,
-          #d0d0d0,
-          transparent
-        );
-        margin: 0 10px;
+        height: 28px;
+        background: rgba(15, 23, 42, 0.1);
+        margin: 0 3px;
         flex-shrink: 0;
       }
       .btn {
         position: relative;
-        background: linear-gradient(to bottom, #fff, #fafafa);
-        border: 1px solid #e0e0e0;
-        border-radius: 12px;
-        padding: 0;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 16px;
+        padding: 0 4px;
         cursor: pointer;
-        color: #555;
+        color: #334155;
         display: flex;
         flex-direction: column;
         align-items: center;
         justify-content: center;
-        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-        width: 62px;
-        height: 58px;
+        transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+        width: 54px;
+        height: 50px;
         flex-shrink: 0;
-        box-shadow:
-          0 2px 4px rgba(0, 0, 0, 0.04),
-          0 1px 2px rgba(0, 0, 0, 0.06);
+        font-family: inherit;
       }
       .btn:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
-        border-color: #ccc;
+        background: rgba(15, 23, 42, 0.05);
+        color: #0f172a;
       }
       .btn:active {
-        transform: translateY(0) scale(0.97);
-        box-shadow: 0 2px 4px rgba(0, 0, 0, 0.08);
-        background: #f0f0f0;
+        transform: scale(0.94);
       }
       .btn.active {
-        background: linear-gradient(135deg, #e3f2fd, #bbdefb);
-        border-color: #2196f3;
-        color: #1565c0;
-        box-shadow: 0 4px 12px rgba(33, 150, 243, 0.25);
+        background: linear-gradient(145deg, #5271ff, #3b5bdb);
+        border-color: rgba(59, 91, 219, 0.4);
+        color: #ffffff;
+        box-shadow: 0 6px 16px rgba(67, 97, 238, 0.36);
       }
       .btn svg {
-        width: 26px;
-        height: 26px;
+        width: 24px;
+        height: 24px;
         fill: currentColor;
-        margin-bottom: 3px;
-      }
-      .btn span {
-        font-size: 10px;
-        font-weight: 600;
-        letter-spacing: -0.2px;
-      }
-      .btn-small {
-        width: 48px;
-        height: 48px;
-      }
-      .btn-small svg {
-        width: 22px;
-        height: 22px;
         margin-bottom: 2px;
       }
-      .btn-small span {
-        font-size: 9px;
+      .btn span {
+        font-size: 9.5px;
+        font-weight: 600;
+        letter-spacing: -0.15px;
+        line-height: 1;
       }
+      #btn-more {
+        display: none;
+      }
+      /* Wenn Zirkel oder Geodreieck sichtbar auf dem Blatt liegen:
+         leuchtender Kobalt-Stil bzw. dezenter Statuspunkt neben anderem aktivem Werkzeug */
+      #btn-compass.compass-active,
+      #btn-geodreieck.compass-active {
+        background: rgba(67, 97, 238, 0.12);
+        border-color: rgba(67, 97, 238, 0.28);
+        color: var(--accent-dark);
+      }
+      #btn-compass.compass-active::after,
+      #btn-geodreieck.compass-active::after {
+        content: "";
+        position: absolute;
+        top: 5px;
+        right: 6px;
+        width: 6px;
+        height: 6px;
+        border-radius: 50%;
+        background: var(--accent);
+      }
+      /* Im Standard-Schiebemodus leuchtet der Zirkel wie im Variante-C-Mockup voll kobaltblau */
+      body.compass-mode[data-tool="select"] #btn-compass.compass-active {
+        background: linear-gradient(145deg, #5271ff, #3b5bdb);
+        border-color: rgba(59, 91, 219, 0.4);
+        color: #ffffff;
+        box-shadow: 0 6px 16px rgba(67, 97, 238, 0.36);
+      }
+      body.compass-mode[data-tool="select"] #btn-compass.compass-active::after {
+        background: #ffffff;
+      }
+      body.compass-mode[data-tool="select"] #btn-select.active {
+        background: transparent;
+        border-color: transparent;
+        color: #334155;
+        box-shadow: none;
+      }
+
+      /* ===== GLAS-DROPDOWN-MENÜS ===== */
       .dropdown-menu {
         position: fixed;
-        background: white;
-        border: 1px solid #e0e0e0;
-        border-radius: 12px;
-        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
-        padding: 8px;
+        top: 0;
+        left: 0;
+        display: none;
+        background: var(--glass-bg-strong);
+        backdrop-filter: blur(22px) saturate(180%);
+        -webkit-backdrop-filter: blur(22px) saturate(180%);
+        border: 1px solid var(--glass-border);
+        border-radius: 18px;
+        box-shadow:
+          0 16px 44px rgba(15, 23, 42, 0.18),
+          0 0 0 1px var(--glass-ring);
+        padding: 7px;
         z-index: 99999;
-        opacity: 0;
-        visibility: hidden;
-        transition:
-          opacity 0.2s,
-          visibility 0.2s;
-        min-width: 200px;
+        min-width: 215px;
       }
       .dropdown-menu.open {
-        opacity: 1;
-        visibility: visible;
+        display: block;
+        animation: dropdownFade 0.15s cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      @keyframes dropdownFade {
+        from {
+          opacity: 0;
+          transform: scale(0.96);
+        }
+        to {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+      .dropdown-divider {
+        height: 1px;
+        background: rgba(15, 23, 42, 0.08);
+        margin: 5px 8px;
       }
       .dropdown-item {
         display: flex;
         align-items: center;
         gap: 12px;
         width: 100%;
-        padding: 12px 16px;
+        padding: 11px 14px;
         border: none;
         background: none;
-        border-radius: 8px;
+        border-radius: 11px;
         cursor: pointer;
+        font-family: inherit;
         font-size: 14px;
         font-weight: 500;
-        color: #333;
-        transition: all 0.15s;
+        color: var(--text-main);
+        transition: background 0.14s ease, transform 0.12s ease;
         text-align: left;
       }
       .dropdown-item:hover {
-        background: #f5f5f5;
+        background: rgba(67, 97, 238, 0.08);
       }
       .dropdown-item:active {
-        background: #e3f2fd;
+        background: rgba(67, 97, 238, 0.15);
         transform: scale(0.98);
       }
+      .dropdown-item.item-locked {
+        opacity: 0.38;
+        filter: grayscale(1);
+      }
       .dropdown-item svg {
-        width: 22px;
-        height: 22px;
+        width: 20px;
+        height: 20px;
         flex-shrink: 0;
         fill: currentColor;
       }
@@ -178,84 +466,74 @@
         flex: 1;
       }
       .dropdown-item kbd {
-        background: #e0e0e0;
-        padding: 2px 8px;
-        border-radius: 4px;
+        background: rgba(15, 23, 42, 0.07);
+        color: var(--text-muted);
+        padding: 2px 7px;
+        border-radius: 6px;
         font-size: 11px;
-      }
-      #btn-measure.active {
-        background: linear-gradient(135deg, #e8f5e9, #c8e6c9);
-        border-color: #4caf50;
-        color: #2e7d32;
-      }
-      #btn-compass.compass-active {
-        background: linear-gradient(135deg, #fff3e0, #ffe0b2);
-        border-color: #ff9800;
-        color: #e65100;
-      }
-      #btn-geodreieck.compass-active {
-        background: linear-gradient(135deg, #fffde7, #fff59d);
-        border-color: #fbc02d;
-        color: #8d6e00;
-      }
-      #btn-tutorial.active {
-        background: linear-gradient(135deg, #f3e5f5, #e1bee7);
-        border-color: #9c27b0;
-        color: #7b1fa2;
+        font-family: inherit;
+        font-weight: 600;
       }
 
+      /* ===== TUTORIAL-DETAILKARTE (#tutorial-panel) ===== */
       #tutorial-panel {
         position: fixed;
-        top: 90px;
-        right: 20px;
+        top: calc(var(--top-offset) + 54px);
+        right: 16px;
         width: 340px;
-        max-height: calc(100vh - 120px);
-        background: white;
-        border-radius: 16px;
-        box-shadow: 0 10px 50px rgba(0, 0, 0, 0.2);
-        z-index: 1000;
+        max-height: calc(100dvh - var(--top-offset) - var(--above-dock) - 20px);
+        background: var(--glass-bg-strong);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        border: 1px solid var(--glass-border);
+        border-radius: 22px;
+        box-shadow:
+          0 20px 50px rgba(15, 23, 42, 0.18),
+          0 0 0 1px var(--glass-ring);
+        z-index: 960;
         display: none;
         flex-direction: column;
         overflow: hidden;
-        transition: all 0.3s ease;
+        transition:
+          opacity 0.22s ease,
+          transform 0.22s ease;
       }
       #tutorial-panel.visible {
         display: flex;
       }
+      /* Minimiert = komplett in die obere #tutorial-pill eingeklappt! */
       #tutorial-panel.minimized {
-        max-height: 56px;
-      }
-      #tutorial-panel.minimized .tutorial-content,
-      #tutorial-panel.minimized .tutorial-footer {
-        display: none;
+        display: none !important;
       }
       .tutorial-header {
-        background: linear-gradient(135deg, #667eea, #764ba2);
+        background: linear-gradient(135deg, #4f6ef7, #3b5bdb);
         color: white;
-        padding: 16px 20px;
+        padding: 13px 16px;
         display: flex;
         align-items: center;
         justify-content: space-between;
+        gap: 8px;
         cursor: pointer;
       }
       .tutorial-header h3 {
         margin: 0;
-        font-size: 16px;
+        font-size: 15px;
         font-weight: 600;
         flex: 1;
+        line-height: 1.3;
       }
       .tutorial-header-btns {
         display: flex;
-        gap: 8px;
+        gap: 6px;
       }
       .tutorial-minimize,
       .tutorial-close {
         background: rgba(255, 255, 255, 0.2);
         border: none;
         color: white;
-        width: 32px;
-        height: 32px;
-        border-radius: 8px;
+        width: 30px;
+        height: 30px;
+        border-radius: 9px;
         cursor: pointer;
         font-size: 18px;
         display: flex;
@@ -265,16 +543,16 @@
       }
       .tutorial-minimize:hover,
       .tutorial-close:hover {
-        background: rgba(255, 255, 255, 0.3);
+        background: rgba(255, 255, 255, 0.32);
       }
       .tutorial-content {
         flex: 1;
         overflow-y: auto;
-        padding: 20px;
+        padding: 16px 18px;
       }
       .tutorial-step {
         display: none;
-        animation: fadeIn 0.3s ease;
+        animation: fadeIn 0.25s ease;
       }
       .tutorial-step.active {
         display: block;
@@ -282,7 +560,7 @@
       @keyframes fadeIn {
         from {
           opacity: 0;
-          transform: translateY(10px);
+          transform: translateY(8px);
         }
         to {
           opacity: 1;
@@ -292,40 +570,41 @@
       .step-header {
         display: flex;
         align-items: center;
-        gap: 12px;
-        margin-bottom: 16px;
+        gap: 10px;
+        margin-bottom: 12px;
       }
       .step-number {
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        width: 28px;
-        height: 28px;
-        background: linear-gradient(135deg, #667eea, #764ba2);
+        width: 26px;
+        height: 26px;
+        background: linear-gradient(135deg, #4f6ef7, #3b5bdb);
         color: white;
         border-radius: 50%;
-        font-size: 14px;
+        font-size: 13px;
         font-weight: 700;
+        flex-shrink: 0;
       }
       .step-title {
-        font-size: 16px;
+        font-size: 15.5px;
         font-weight: 600;
-        color: #333;
+        color: var(--text-main);
       }
       .step-illustration {
-        background: linear-gradient(135deg, #f8f9fa, #e9ecef);
-        border-radius: 12px;
-        padding: 16px;
-        margin-bottom: 16px;
+        background: #faf9f5;
+        border-radius: 14px;
+        padding: 12px;
+        margin-bottom: 12px;
         display: flex;
         justify-content: center;
-        border: 1px solid #e0e0e0;
+        border: 1px solid rgba(15, 23, 42, 0.08);
       }
       .step-description {
-        font-size: 14px;
-        color: #666;
-        line-height: 1.6;
-        margin-bottom: 16px;
+        font-size: 13.5px;
+        color: #475569;
+        line-height: 1.55;
+        margin-bottom: 12px;
       }
       /* Knopf-Symbole im Anleitungstext (UI_ICO) */
       .ui-ico {
@@ -355,42 +634,43 @@
         color: #fff;
       }
       .step-hint {
-        background: linear-gradient(135deg, #e3f2fd, #bbdefb);
-        border-left: 4px solid #2196f3;
-        padding: 12px 16px;
-        border-radius: 0 8px 8px 0;
-        font-size: 13px;
-        color: #1565c0;
-        margin-bottom: 16px;
+        background: rgba(67, 97, 238, 0.08);
+        border-left: 3.5px solid var(--accent);
+        padding: 10px 13px;
+        border-radius: 0 10px 10px 0;
+        font-size: 12.5px;
+        color: #1e40af;
+        margin-bottom: 12px;
+        line-height: 1.45;
       }
       .step-status {
-        padding: 12px 16px;
-        background: #f5f5f5;
-        border-radius: 8px;
+        padding: 10px 14px;
+        background: rgba(15, 23, 42, 0.04);
+        border-radius: 10px;
         text-align: center;
         font-size: 13px;
       }
       .status-pending {
-        color: #ff9800;
+        color: #d97706;
       }
       .status-complete {
-        color: #4caf50;
+        color: var(--success-dark);
         font-weight: 600;
       }
       /* im Tutorial gesperrte Hilfswerkzeuge */
       .btn.tool-locked {
-        opacity: 0.35;
+        opacity: 0.34;
         filter: grayscale(1);
       }
       .status-msg {
         display: block;
         margin-top: 3px;
-        color: #2e7d32;
+        color: #15803d;
         font-weight: 500;
       }
       .tutorial-footer {
-        padding: 14px 16px;
-        border-top: 1px solid #eee;
+        padding: 12px 16px;
+        border-top: 1px solid rgba(15, 23, 42, 0.07);
         display: flex;
         flex-wrap: wrap;
         justify-content: space-between;
@@ -414,64 +694,68 @@
         width: 7px;
         height: 7px;
         border-radius: 50%;
-        background: #e0e0e0;
+        background: #cbd5e1;
         transition: all 0.3s;
       }
       .progress-dot.active {
-        background: linear-gradient(135deg, #667eea, #764ba2);
+        background: var(--accent);
         transform: scale(1.3);
       }
       .progress-dot.done {
-        background: #4caf50;
+        background: var(--success);
       }
       .tutorial-nav {
         display: flex;
         gap: 8px;
       }
       .tutorial-btn {
-        padding: 10px 20px;
+        padding: 9px 16px;
         border: none;
-        border-radius: 8px;
-        font-size: 14px;
+        border-radius: 10px;
+        font-family: inherit;
+        font-size: 13.5px;
         font-weight: 600;
         cursor: pointer;
       }
       .tutorial-btn.secondary {
-        background: #f5f5f5;
-        color: #666;
+        background: rgba(15, 23, 42, 0.06);
+        color: #475569;
       }
       .tutorial-btn.secondary:hover {
-        background: #e0e0e0;
+        background: rgba(15, 23, 42, 0.11);
       }
       .tutorial-btn.primary {
-        background: linear-gradient(135deg, #667eea, #764ba2);
+        background: linear-gradient(135deg, #4f6ef7, #3b5bdb);
         color: white;
       }
       .tutorial-btn.primary:hover {
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
+        box-shadow: 0 4px 12px rgba(67, 97, 238, 0.38);
       }
       .tutorial-btn:disabled {
-        opacity: 0.5;
+        opacity: 0.45;
         cursor: not-allowed;
       }
       .tutorial-btn.ready {
-        background: linear-gradient(135deg, #4caf50, #45a049) !important;
-        animation: pulse 1s ease infinite;
+        background: linear-gradient(135deg, #22c55e, #16a34a) !important;
+        animation: pulse 1.3s ease infinite;
       }
       @keyframes pulse {
         0%,
         100% {
-          box-shadow: 0 0 0 0 rgba(76, 175, 80, 0.4);
+          box-shadow: 0 0 0 0 rgba(34, 197, 94, 0.42);
         }
         50% {
-          box-shadow: 0 0 0 10px rgba(76, 175, 80, 0);
+          box-shadow: 0 0 0 8px rgba(34, 197, 94, 0);
         }
       }
 
+      /* ===== RANDLOSES VOLLBILD-KAROPAPIER ===== */
       #game-container {
-        flex: 1;
-        position: relative;
-        background-color: #fefefe;
+        position: fixed;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        background-color: var(--paper-bg);
         cursor: crosshair;
         touch-action: none;
         overflow: hidden;
@@ -627,18 +911,24 @@
         white-space: nowrap;
       }
       .hint-banner {
-        position: absolute;
-        top: 10px;
+        position: fixed;
+        top: calc(var(--top-offset) + 52px);
         left: 50%;
         transform: translateX(-50%);
-        background: rgba(76, 175, 80, 0.95);
+        background: rgba(15, 23, 42, 0.88);
+        backdrop-filter: blur(16px);
+        -webkit-backdrop-filter: blur(16px);
         color: white;
-        padding: 10px 20px;
-        border-radius: 12px;
-        font-size: 14px;
+        padding: 9px 18px;
+        border-radius: 999px;
+        font-size: 13.5px;
         font-weight: 600;
-        z-index: 100;
+        z-index: 940;
         display: none;
+        max-width: calc(100vw - 24px);
+        text-align: center;
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.18);
+        pointer-events: none;
       }
       .hint-banner.visible {
         display: block;
@@ -795,51 +1085,755 @@
         fill: #ff5722 !important;
         stroke: #bf360c;
       }
-      .keyboard-hint {
-        position: fixed;
-        bottom: 16px;
-        left: 50%;
-        transform: translateX(-50%);
-        background: rgba(0, 0, 0, 0.8);
-        color: white;
-        padding: 10px 20px;
-        border-radius: 12px;
-        font-size: 12px;
-        display: flex;
-        gap: 16px;
-        z-index: 100;
-        opacity: 0.7;
-      }
-      .keyboard-hint kbd {
-        background: rgba(255, 255, 255, 0.2);
-        padding: 2px 6px;
-        border-radius: 4px;
-        margin-right: 4px;
-      }
       @media (hover: none) and (pointer: coarse) {
-        .keyboard-hint {
-          display: none;
-        }
         .geo-line {
-          stroke-width: 6;
+          stroke-width: 5;
         }
         .geo-line.helper {
-          stroke-width: 3;
+          stroke-width: 2.5;
         }
       }
-      @media (max-width: 600px) {
+
+      /* ===== TUTORIAL-AUSWAHL (Glas-Dialog im Variante-C-Stil) ===== */
+      .tutorial-menu-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.32);
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        z-index: 10000;
+        padding: 16px;
+        animation: fadeIn 0.2s ease;
+      }
+      .tutorial-menu {
+        background: var(--glass-bg-strong);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        border: 1px solid var(--glass-border);
+        border-radius: 22px;
+        width: 420px;
+        max-width: 100%;
+        max-height: 90vh;
+        max-height: 90dvh;
+        display: flex;
+        flex-direction: column;
+        overflow: hidden;
+        box-shadow: 0 20px 60px rgba(15, 23, 42, 0.24);
+        font-family: inherit;
+      }
+      .tutorial-menu button {
+        font-family: inherit;
+      }
+      .tm-header {
+        background: linear-gradient(135deg, #4f6ef7, #3b5bdb);
+        color: white;
+        padding: 14px 16px 14px 20px;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        flex-shrink: 0;
+      }
+      .tm-header h2 {
+        margin: 0;
+        font-size: 16.5px;
+        font-weight: 600;
+        flex: 1;
+      }
+      .tm-header .tutorial-minimize {
+        flex-shrink: 0;
+      }
+      .tm-body {
+        padding: 16px 18px 20px;
+        overflow-y: auto;
+      }
+      .tm-intro {
+        font-size: 13.5px;
+        color: #475569;
+        line-height: 1.5;
+        margin: 0 0 14px;
+      }
+      .tm-section {
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.6px;
+        text-transform: uppercase;
+        color: #64748b;
+        margin: 8px 0 8px;
+      }
+      .tm-section + .tutorial-choice {
+        margin-top: 0;
+      }
+      .tutorial-choice {
+        width: 100%;
+        display: flex;
+        align-items: center;
+        gap: 13px;
+        padding: 12px 14px;
+        margin: 0 0 9px;
+        background: rgba(255, 255, 255, 0.9);
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        border-radius: 14px;
+        box-shadow: 0 2px 6px rgba(15, 23, 42, 0.04);
+        cursor: pointer;
+        text-align: left;
+        color: var(--text-main);
+        transition: all 0.18s cubic-bezier(0.4, 0, 0.2, 1);
+      }
+      .tutorial-choice:hover {
+        transform: translateY(-1px);
+        box-shadow: 0 8px 20px rgba(15, 23, 42, 0.09);
+        border-color: rgba(67, 97, 238, 0.3);
+      }
+      .tutorial-choice:active {
+        transform: translateY(0) scale(0.98);
+        background: #f8fafc;
+      }
+      .tutorial-icon {
+        width: 42px;
+        height: 42px;
+        flex-shrink: 0;
+        border-radius: 12px;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        background: #f1f5f9;
+        color: #475569;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+      }
+      .tutorial-icon svg {
+        width: 24px;
+        height: 24px;
+        fill: currentColor;
+      }
+      .tutorial-icon.ic-gd {
+        background: linear-gradient(135deg, #fefce8, #fef08a);
+        border-color: #facc15;
+        color: #854d0e;
+      }
+      .tutorial-icon.ic-compass {
+        background: linear-gradient(135deg, #eef2ff, #dbeafe);
+        border-color: #93c5fd;
+        color: var(--accent-dark);
+      }
+      .tutorial-icon.ic-topic {
+        background: linear-gradient(135deg, #eef2ff, #e0e7ff);
+        border-color: #a5b4fc;
+        color: var(--accent-dark);
+      }
+      .tm-text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 3px;
+      }
+      .tutorial-name {
+        font-size: 14.5px;
+        font-weight: 600;
+        color: var(--text-main);
+      }
+      .tutorial-desc {
+        font-size: 12.5px;
+        color: #64748b;
+        line-height: 1.35;
+      }
+      .tm-steps {
+        align-self: flex-start;
+        margin-top: 2px;
+        font-size: 11px;
+        font-weight: 600;
+        color: var(--accent-dark);
+        background: var(--accent-soft);
+        border-radius: 999px;
+        padding: 1px 8px;
+      }
+      .tm-chevron {
+        flex-shrink: 0;
+        color: #94a3b8;
+        font-size: 22px;
+        line-height: 1;
+      }
+      .tm-footer {
+        padding: 12px 18px;
+        border-top: 1px solid rgba(15, 23, 42, 0.07);
+        display: flex;
+        justify-content: flex-end;
+        flex-shrink: 0;
+      }
+
+      /* ===== ZIRKEL-GLAS-PILLE ÜBER DEM DOCK ===== */
+      .compass-ui-pro {
+        position: fixed;
+        bottom: var(--above-dock);
+        left: 50%;
+        transform: translateX(-50%) translateY(24px);
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        background: var(--glass-bg);
+        backdrop-filter: blur(22px) saturate(180%);
+        -webkit-backdrop-filter: blur(22px) saturate(180%);
+        padding: 7px 12px 7px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--glass-border);
+        box-shadow:
+          var(--glass-shadow),
+          0 0 0 1px var(--glass-ring);
+        z-index: 890;
+        max-width: calc(100vw - 20px);
+        opacity: 0;
+        transition:
+          transform 0.28s cubic-bezier(0.19, 1, 0.22, 1),
+          opacity 0.22s ease,
+          visibility 0.22s ease;
+      }
+      .compass-ui-pro.visible {
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .compass-readout {
+        display: flex;
+        align-items: baseline;
+        gap: 3px;
+      }
+      .readout-label {
+        display: none;
+      }
+      .readout-value-group {
+        display: flex;
+        align-items: baseline;
+        gap: 2px;
+      }
+      #compass-value {
+        width: 50px;
+        background: transparent;
+        border: 1px solid transparent;
+        border-radius: 8px;
+        font-family: inherit;
+        font-variant-numeric: tabular-nums;
+        font-size: 15.5px;
+        font-weight: 700;
+        color: var(--text-main);
+        padding: 2px 3px;
+        margin: 0;
+        text-align: right;
+        outline: none;
+        transition: border-color 0.15s, background 0.15s;
+      }
+      #compass-value:focus {
+        background: rgba(255, 255, 255, 0.9);
+        border-color: var(--accent);
+        color: var(--accent-dark);
+      }
+      .unit {
+        font-size: 13px;
+        color: var(--text-muted);
+        font-weight: 600;
+      }
+      .pro-separator {
+        width: 1px;
+        height: 22px;
+        background: rgba(15, 23, 42, 0.1);
+      }
+      .compass-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+      }
+      .slider-container {
+        display: flex;
+        align-items: center;
+        height: 28px;
+      }
+      #compass-slider {
+        -webkit-appearance: none;
+        width: 115px;
+        height: 5px;
+        background: rgba(15, 23, 42, 0.12);
+        border-radius: 999px;
+        outline: none;
+        cursor: pointer;
+      }
+      #compass-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 22px;
+        height: 22px;
+        background: #ffffff;
+        border: 2.5px solid var(--accent);
+        border-radius: 50%;
+        box-shadow: 0 2px 7px rgba(15, 23, 42, 0.2);
+        transition: transform 0.12s;
+        margin-top: -8.5px;
+      }
+      #compass-slider::-webkit-slider-thumb:active {
+        transform: scale(1.15);
+        background: var(--accent);
+      }
+      #compass-slider::-moz-range-thumb {
+        width: 22px;
+        height: 22px;
+        background: #ffffff;
+        border: 2.5px solid var(--accent);
+        border-radius: 50%;
+        box-shadow: 0 2px 7px rgba(15, 23, 42, 0.2);
+        cursor: pointer;
+      }
+      .pro-icon-btn {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        border: 1px solid rgba(15, 23, 42, 0.08);
+        background: rgba(255, 255, 255, 0.85);
+        color: #475569;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        cursor: pointer;
+        box-shadow: 0 1px 4px rgba(15, 23, 42, 0.06);
+        transition: all 0.18s ease;
+        flex-shrink: 0;
+      }
+      .pro-icon-btn svg {
+        width: 19px;
+        height: 19px;
+        fill: currentColor;
+      }
+      .pro-icon-btn:hover {
+        background: #ffffff;
+        color: var(--accent);
+        transform: translateY(-1px);
+      }
+      .pro-icon-btn:active {
+        transform: scale(0.94);
+      }
+      .pro-icon-btn.active {
+        background: linear-gradient(135deg, #fb923c, #ea580c);
+        border-color: #ea580c;
+        color: white;
+        box-shadow: 0 4px 12px rgba(234, 88, 12, 0.35);
+      }
+      .pro-icon-btn.active:hover {
+        background: linear-gradient(135deg, #f97316, #c2410c);
+        color: white;
+      }
+      #compass-slider:disabled,
+      #compass-value:disabled {
+        opacity: 0.42;
+        cursor: not-allowed;
+      }
+
+      /* ===== KONTEXT-PILLE FÜR AUSGEWÄHLTES OBJEKT (#selection-ui) ===== */
+      .selection-ui {
+        position: fixed;
+        bottom: var(--above-dock);
+        left: 50%;
+        transform: translateX(-50%) translateY(20px);
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px 8px;
+        z-index: 895;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+          transform 0.22s ease,
+          opacity 0.18s ease,
+          visibility 0.18s ease;
+      }
+      .selection-ui.visible {
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      body.compass-mode .selection-ui {
+        bottom: calc(var(--above-dock) + 58px);
+      }
+      .sel-action-btn {
+        height: 36px;
+        padding: 0 13px;
+        border: none;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.05);
+        color: var(--text-main);
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        display: inline-flex;
+        align-items: center;
+        gap: 6px;
+        cursor: pointer;
+        transition: all 0.15s ease;
+      }
+      .sel-action-btn svg {
+        width: 17px;
+        height: 17px;
+        fill: currentColor;
+      }
+      .sel-action-btn:hover {
+        background: rgba(15, 23, 42, 0.1);
+      }
+      .sel-action-btn.danger {
+        background: rgba(239, 68, 68, 0.1);
+        color: #dc2626;
+      }
+      .sel-action-btn.danger:hover {
+        background: rgba(239, 68, 68, 0.18);
+      }
+
+      /* ===== ZOOM-LEISTE & MOBILER ZOOM-CHIP ===== */
+      .zoom-bar {
+        position: fixed;
+        left: calc(14px + env(safe-area-inset-left, 0px));
+        bottom: var(--dock-bottom);
+        display: flex;
+        flex-direction: column;
+        gap: 4px;
+        padding: 5px;
+        z-index: 880;
+        border-radius: 20px;
+      }
+      .zoom-bar button {
+        width: 38px;
+        height: 38px;
+        border-radius: 14px;
+        border: none;
+        background: transparent;
+        color: var(--text-main);
+        font-family: inherit;
+        font-size: 18px;
+        font-weight: 700;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        transition: background 0.15s;
+      }
+      .zoom-bar button:hover {
+        background: rgba(15, 23, 42, 0.06);
+      }
+      .zoom-bar button.zoom-text {
+        font-size: 10.5px;
+        font-weight: 700;
+      }
+      .zoom-bar button svg {
+        width: 20px;
+        height: 20px;
+        fill: currentColor;
+      }
+      .zoom-bar button:active {
+        background: var(--accent-soft);
+      }
+      .zoom-reset-chip {
+        position: fixed;
+        left: calc(12px + env(safe-area-inset-left, 0px));
+        bottom: var(--above-dock);
+        height: 34px;
+        padding: 0 11px;
+        font-family: inherit;
+        font-size: 12px;
+        font-weight: 700;
+        color: var(--text-main);
+        display: none;
+        align-items: center;
+        gap: 4px;
+        cursor: pointer;
+        z-index: 880;
+      }
+
+      /* Längenanzeige im Längen-Slider */
+      .length-value {
+        min-width: 58px;
+        text-align: center;
+        font-weight: 700;
+        font-size: 15px;
+        color: var(--accent-dark);
+      }
+      /* Längen-Slider über der Zirkel-Leiste, wenn beide offen sind */
+      body.compass-mode .length-slider-ui {
+        bottom: calc(var(--above-dock) + 58px);
+      }
+
+      /* Hinweis im Tutorial-Status */
+      .status-hint {
+        color: #c2410c;
+        font-weight: 500;
+        line-height: 1.45;
+      }
+
+      /* Stil für ausgewähltes Objekt */
+      .selected {
+        stroke: #dc2626 !important;
+        stroke-dasharray: 5, 5;
+        stroke-width: 3px !important;
+        filter: drop-shadow(0 0 3px rgba(220, 38, 38, 0.45));
+      }
+      text.selected {
+        fill: #dc2626 !important;
+        stroke: none !important;
+        font-weight: 900 !important;
+      }
+
+      /* UMBENENNEN-MODAL */
+      .length-popup-overlay {
+        position: fixed;
+        inset: 0;
+        background: rgba(15, 23, 42, 0.36);
+        display: none;
+        align-items: center;
+        justify-content: center;
+        z-index: 10000;
+        backdrop-filter: blur(5px);
+        -webkit-backdrop-filter: blur(5px);
+        padding: 16px;
+      }
+      .length-popup-overlay.visible {
+        display: flex;
+      }
+      .length-popup {
+        background: var(--glass-bg-strong);
+        backdrop-filter: blur(24px);
+        -webkit-backdrop-filter: blur(24px);
+        border: 1px solid var(--glass-border);
+        border-radius: 22px;
+        padding: 22px 24px;
+        min-width: 280px;
+        box-shadow: 0 20px 60px rgba(15, 23, 42, 0.25);
+        animation: popupSlideIn 0.22s ease;
+      }
+      @keyframes popupSlideIn {
+        from {
+          opacity: 0;
+          transform: translateY(-16px) scale(0.96);
+        }
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+      .length-popup h3 {
+        margin: 0 0 14px 0;
+        font-size: 1.15em;
+        text-align: center;
+        color: var(--text-main);
+      }
+      .length-input-group {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        margin-bottom: 20px;
+      }
+      .length-input-group input {
+        width: 110px;
+        padding: 12px 14px;
+        border: 2px solid rgba(15, 23, 42, 0.12);
+        border-radius: 14px;
+        font-size: 22px;
+        font-weight: 700;
+        text-align: center;
+        color: var(--accent-dark);
+        background: #fff;
+        transition: border-color 0.2s;
+      }
+      .length-input-group input:focus {
+        outline: none;
+        border-color: var(--accent);
+      }
+      .length-popup-buttons {
+        display: flex;
+        gap: 10px;
+      }
+      .popup-btn {
+        flex: 1;
+        padding: 12px 18px;
+        border: none;
+        border-radius: 12px;
+        font-family: inherit;
+        font-size: 14.5px;
+        font-weight: 600;
+        cursor: pointer;
+        transition: all 0.18s;
+      }
+      .popup-btn.secondary {
+        background: rgba(15, 23, 42, 0.06);
+        color: #475569;
+      }
+      .popup-btn.secondary:hover {
+        background: rgba(15, 23, 42, 0.12);
+      }
+      .popup-btn.primary {
+        background: linear-gradient(135deg, #4f6ef7, #3b5bdb);
+        color: white;
+      }
+      .popup-btn.primary:hover {
+        box-shadow: 0 4px 12px rgba(67, 97, 238, 0.35);
+      }
+
+      /* LÄNGEN-SLIDER PILL */
+      .length-slider-ui {
+        position: fixed;
+        bottom: var(--above-dock);
+        left: 50%;
+        transform: translateX(-50%) translateY(24px);
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        background: var(--glass-bg);
+        backdrop-filter: blur(22px) saturate(180%);
+        -webkit-backdrop-filter: blur(22px) saturate(180%);
+        padding: 8px 14px;
+        border-radius: 999px;
+        border: 1px solid var(--glass-border);
+        box-shadow:
+          var(--glass-shadow),
+          0 0 0 1px var(--glass-ring);
+        z-index: 895;
+        max-width: calc(100vw - 20px);
+        opacity: 0;
+        transition:
+          transform 0.28s cubic-bezier(0.19, 1, 0.22, 1),
+          opacity 0.22s ease,
+          visibility 0.22s ease;
+      }
+      .length-slider-ui.visible {
+        transform: translateX(-50%) translateY(0);
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .length-slider-ui:not(.visible),
+      .compass-ui-pro:not(.visible) {
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .length-slider-row {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+      }
+      .length-slider-container {
+        width: 170px;
+      }
+      #line-length-slider {
+        -webkit-appearance: none;
+        width: 100%;
+        height: 6px;
+        background: rgba(15, 23, 42, 0.12);
+        border-radius: 999px;
+        outline: none;
+        cursor: pointer;
+      }
+      #line-length-slider::-webkit-slider-thumb {
+        -webkit-appearance: none;
+        width: 24px;
+        height: 24px;
+        background: #fff;
+        border: 2.5px solid var(--accent);
+        border-radius: 50%;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+        cursor: grab;
+      }
+      #line-length-slider::-moz-range-thumb {
+        width: 24px;
+        height: 24px;
+        background: #fff;
+        border: 2.5px solid var(--accent);
+        border-radius: 50%;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.2);
+        cursor: grab;
+      }
+      .length-btn {
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        border: none;
+        font-size: 18px;
+        font-weight: bold;
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        transition: all 0.18s;
+      }
+      .length-btn.cancel {
+        background: rgba(15, 23, 42, 0.06);
+        color: #64748b;
+      }
+      .length-btn.cancel:hover {
+        background: rgba(239, 68, 68, 0.14);
+        color: #dc2626;
+      }
+      .length-btn.confirm {
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        color: white;
+        box-shadow: 0 4px 10px rgba(22, 163, 74, 0.3);
+      }
+
+      /* Preview-Linie Style */
+      .preview-construction-line {
+        stroke: var(--accent);
+        stroke-width: 3;
+        stroke-dasharray: 8, 4;
+        stroke-linecap: round;
+        opacity: 0.85;
+        pointer-events: none;
+        animation: dashFlow 0.5s linear infinite;
+      }
+      @keyframes dashFlow {
+        to {
+          stroke-dashoffset: -12;
+        }
+      }
+      .preview-endpoint {
+        fill: var(--accent);
+        opacity: 0.65;
+      }
+
+      /* ===== TOUCH-HIT-AREAS ===== */
+      @media (pointer: coarse) {
+        #compass-group .hit-area {
+          stroke: transparent;
+          stroke-width: 40px;
+        }
+        #compass-group .ui-bg {
+          r: 18 !important;
+        }
+        .geo-line {
+          stroke-width: 3.5px;
+        }
+      }
+
+      /* ===== TABLET HOCHFORMAT & SMARTPHONE (< 900px) ===== */
+      @media (max-width: 899px) {
+        /* Tutorial-Karte öffnet als zentriertes schwebendes Popover unter der Top-Pille
+           und klappt beim Antippen der Zeichenfläche sofort automatisch ein! */
         #tutorial-panel {
-          right: 10px;
-          left: 10px;
+          top: calc(var(--top-offset) + 52px);
+          left: 12px;
+          right: 12px;
           width: auto;
-          top: 80px;
-          max-height: 50vh;
+          max-width: 430px;
+          margin: 0 auto;
+          max-height: min(62dvh, 460px);
         }
-        #tutorial-panel.minimized {
-          max-height: 50px;
+        body.tutorial-active #btn-tutorial .pill-label {
+          display: none;
+        }
+        body.tutorial-active #btn-tutorial {
+          width: 44px;
+          padding: 0;
+          justify-content: center;
         }
       }
-      /* Responsive für kleine Displays */
+
       @media (max-width: 768px) {
         .geo-line {
           stroke-width: 2;
@@ -865,987 +1859,326 @@
         .measure-group text {
           font-size: 11px;
         }
-        .measure-group rect {
-          rx: 4;
-        }
-
-        /* Zirkel dünner auf kleinen Displays */
         #compass-group .comp-part {
           stroke-width: 0.5;
         }
-        #compass-group .comp-needle {
-          stroke-width: 0;
-        }
+        #compass-group .comp-needle,
         #compass-group .metal-dark {
           stroke-width: 0;
         }
-        #compass-group .ui-bg {
-          r: 10;
-          stroke-width: 1.5;
-        }
-        #compass-group .ui-icon {
-          transform: scale(0.8);
-        }
-
-        .btn {
-          width: 52px;
-          height: 50px;
-          border-radius: 10px;
-        }
-        .btn svg {
-          width: 22px;
-          height: 22px;
-        }
-        .btn span {
-          font-size: 9px;
-        }
-        .btn-small {
-          width: 42px;
-          height: 42px;
-        }
-
-        #toolbar {
-          padding: 8px 10px;
-          gap: 6px;
-        }
-        .separator {
-          height: 30px;
-          margin: 0 6px;
-        }
       }
 
-      @media (max-width: 480px) {
-        .geo-line {
-          stroke-width: 1.8;
+      /* ===== SMARTPHONE (< 640px): KOMPAKTE GLAS-CHIPS WIE VARIANTE C ===== */
+      @media (max-width: 639px) {
+        :root {
+          --dock-h: 56px;
         }
-        .compass-trace {
-          stroke-width: 1;
-        }
-        .geo-point-marker {
-          stroke-width: 1.8;
-        }
-        .geo-point-label {
-          font-size: 12px;
-        }
-
-        /* Zirkel noch dünner */
-        #compass-group .comp-part {
-          stroke-width: 0.3;
-        }
-        #compass-group .ui-bg {
-          r: 8;
-          stroke-width: 1;
-        }
-        #compass-group .ui-icon {
-          transform: scale(0.7);
-        }
-
-        .btn {
-          width: 44px;
-          height: 44px;
-          border-radius: 8px;
-        }
-        .btn svg {
-          width: 20px;
-          height: 20px;
-          margin-bottom: 1px;
-        }
-        .btn span {
-          font-size: 8px;
-        }
-        .btn-small {
-          width: 38px;
-          height: 38px;
-        }
-
         #toolbar {
           padding: 6px 8px;
           gap: 4px;
+          border-radius: 999px;
         }
-        .separator {
-          height: 25px;
-          margin: 0 4px;
+        #toolbar .btn {
+          width: 44px;
+          height: 44px;
+          border-radius: 13px;
+          padding: 0;
         }
-
-        #tutorial-panel {
-          top: 70px;
-          max-height: 45vh;
+        #toolbar .btn svg {
+          width: 22px;
+          height: 22px;
+          margin-bottom: 0;
+        }
+        #toolbar .btn span {
+          display: none;
+        }
+        #toolbar .desktop-only-tool,
+        #toolbar .separator {
+          display: none;
+        }
+        #btn-more {
+          display: flex;
+        }
+        /* Auf dem Handy kein 4er-Zoom-Turm – Pinch-Zoom + dezenter Reset-Chip bei Bedarf */
+        .zoom-bar {
+          display: none;
+        }
+        .zoom-reset-chip.zoomed {
+          display: inline-flex;
+        }
+        /* Wenn ein Tutorial aktiv ist, spart das Ausblenden von #btn-tutorial Platz
+           für die zentrale Tutorial-Pille (Anleitungen bleiben über ☰ jederzeit erreichbar) */
+        body.tutorial-active #btn-tutorial {
+          display: none;
+        }
+        #tutorial-pill {
+          max-width: calc(100vw - 156px);
+        }
+        .compass-ui-pro {
+          padding: 6px 10px 6px 12px;
+          gap: 7px;
+        }
+        #compass-slider {
+          width: 88px;
+        }
+        #compass-value {
+          width: 44px;
+          font-size: 15px;
+        }
+        .pro-icon-btn {
+          width: 34px;
+          height: 34px;
+        }
+        .length-slider-container {
+          width: 130px;
         }
         .tutorial-content {
-          padding: 12px;
+          padding: 13px 15px;
         }
         .step-description {
           font-size: 13px;
         }
         .step-hint {
           font-size: 12px;
-          padding: 10px 12px;
-        }
-      }
-      /* ===== TUTORIAL-AUSWAHL (gleiches Design wie Anleitungs-Fenster und Werkzeugleiste) ===== */
-      .tutorial-menu-overlay {
-        position: fixed;
-        inset: 0;
-        background: rgba(30, 30, 50, 0.35);
-        backdrop-filter: blur(3px);
-        -webkit-backdrop-filter: blur(3px);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        z-index: 10000;
-        padding: 16px;
-        animation: fadeIn 0.2s ease;
-      }
-      .tutorial-menu {
-        background: white;
-        border-radius: 16px;
-        width: 420px;
-        max-width: 100%;
-        max-height: 92vh;
-        max-height: 92dvh;
-        display: flex;
-        flex-direction: column;
-        overflow: hidden;
-        box-shadow: 0 10px 50px rgba(0, 0, 0, 0.2);
-        font-family: inherit;
-      }
-      .tutorial-menu button {
-        font-family: inherit;
-      }
-      .tm-header {
-        background: linear-gradient(135deg, #667eea, #764ba2);
-        color: white;
-        padding: 14px 16px 14px 20px;
-        display: flex;
-        align-items: center;
-        gap: 10px;
-        flex-shrink: 0;
-      }
-      .tm-header h2 {
-        margin: 0;
-        font-size: 17px;
-        font-weight: 600;
-        flex: 1;
-      }
-      .tm-header .tutorial-minimize {
-        flex-shrink: 0;
-      }
-      .tm-body {
-        padding: 16px 20px 20px;
-        overflow-y: auto;
-      }
-      .tm-intro {
-        font-size: 14px;
-        color: #666;
-        line-height: 1.5;
-        margin: 0 0 14px;
-      }
-      .tm-section {
-        font-size: 11px;
-        font-weight: 700;
-        letter-spacing: 0.6px;
-        text-transform: uppercase;
-        color: #888;
-        margin: 6px 0 8px;
-      }
-      .tm-section + .tutorial-choice {
-        margin-top: 0;
-      }
-      .tutorial-choice {
-        width: 100%;
-        display: flex;
-        align-items: center;
-        gap: 14px;
-        padding: 12px 14px;
-        margin: 0 0 10px;
-        background: linear-gradient(to bottom, #fff, #fafafa);
-        border: 1px solid #e0e0e0;
-        border-radius: 12px;
-        box-shadow:
-          0 2px 4px rgba(0, 0, 0, 0.04),
-          0 1px 2px rgba(0, 0, 0, 0.06);
-        cursor: pointer;
-        text-align: left;
-        color: #333;
-        transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-      }
-      .tutorial-choice:hover {
-        transform: translateY(-2px);
-        box-shadow: 0 6px 20px rgba(0, 0, 0, 0.1);
-        border-color: #ccc;
-      }
-      .tutorial-choice:active {
-        transform: translateY(0) scale(0.98);
-        background: #f0f0f0;
-      }
-      .tutorial-icon {
-        width: 44px;
-        height: 44px;
-        flex-shrink: 0;
-        border-radius: 10px;
-        border: 1px solid #e0e0e0;
-        background: #f5f5f7;
-        color: #555;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-      }
-      .tutorial-icon svg {
-        width: 26px;
-        height: 26px;
-        fill: currentColor;
-      }
-      /* Farben wie die aktiven Werkzeug-Knöpfe */
-      .tutorial-icon.ic-gd {
-        background: linear-gradient(135deg, #fffde7, #fff59d);
-        border-color: #fbc02d;
-        color: #8d6e00;
-      }
-      .tutorial-icon.ic-compass {
-        background: linear-gradient(135deg, #fff3e0, #ffe0b2);
-        border-color: #ff9800;
-        color: #e65100;
-      }
-      .tutorial-icon.ic-topic {
-        background: linear-gradient(135deg, #f3e5f5, #e1bee7);
-        border-color: #ce93d8;
-        color: #7b1fa2;
-      }
-      .tm-text {
-        flex: 1;
-        min-width: 0;
-        display: flex;
-        flex-direction: column;
-        gap: 3px;
-      }
-      .tutorial-name {
-        font-size: 15px;
-        font-weight: 600;
-        color: #333;
-      }
-      .tutorial-desc {
-        font-size: 12.5px;
-        color: #777;
-        line-height: 1.35;
-      }
-      .tm-steps {
-        align-self: flex-start;
-        margin-top: 2px;
-        font-size: 11px;
-        font-weight: 600;
-        color: #7b1fa2;
-        background: #f3e5f5;
-        border-radius: 10px;
-        padding: 1px 8px;
-      }
-      .tm-chevron {
-        flex-shrink: 0;
-        color: #bbb;
-        font-size: 22px;
-        line-height: 1;
-      }
-      .tm-footer {
-        padding: 12px 20px;
-        border-top: 1px solid #eee;
-        display: flex;
-        justify-content: flex-end;
-        flex-shrink: 0;
-      }
-
-      /* --- PRO COMPASS UI --- */
-      .compass-ui-pro {
-        position: fixed;
-        bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-        left: 50%;
-        transform: translateX(-50%) translateY(150%); /* Start: versteckt */
-
-        display: flex;
-        align-items: center;
-        gap: 16px;
-
-        background: rgba(255, 255, 255, 0.9);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-
-        padding: 10px 16px;
-        border-radius: 24px;
-        border: 1px solid rgba(255, 255, 255, 0.8);
-        box-shadow:
-          0 20px 40px rgba(0, 0, 0, 0.1),
-          0 4px 12px rgba(0, 0, 0, 0.05),
-          inset 0 1px 0 rgba(255, 255, 255, 0.6);
-
-        z-index: 2000;
-        transition: transform 0.5s cubic-bezier(0.19, 1, 0.22, 1);
-        font-family: "Segoe UI", sans-serif;
-      }
-
-      .compass-ui-pro.visible {
-        transform: translateX(-50%) translateY(0);
-      }
-
-      /* Linker Bereich: Readout */
-      .compass-readout {
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-        gap: 2px;
-      }
-
-      .readout-label {
-        font-size: 9px;
-        letter-spacing: 1px;
-        color: #888;
-        font-weight: 700;
-        text-transform: uppercase;
-      }
-
-      .readout-value-group {
-        display: flex;
-        align-items: baseline;
-        gap: 2px;
-      }
-
-      #compass-value {
-        width: 66px;
-        background: rgba(255, 255, 255, 0.7);
-        border: 1px solid #ddd;
-        border-radius: 8px;
-        font-family:
-          "Courier New", monospace; /* Monospace für "Digital"-Look */
-        font-size: 18px;
-        font-weight: 700;
-        color: #212121;
-        padding: 2px 4px;
-        margin: 0;
-        text-align: right;
-        outline: none;
-      }
-
-      #compass-value:focus {
-        color: #2196f3;
-      }
-
-      .unit {
-        font-size: 12px;
-        color: #666;
-        font-weight: 500;
-      }
-
-      /* Trennlinie */
-      .pro-separator {
-        width: 1px;
-        height: 32px;
-        background: linear-gradient(to bottom, transparent, #ddd, transparent);
-      }
-
-      /* Rechter Bereich */
-      .compass-controls {
-        display: flex;
-        align-items: center;
-        gap: 12px;
-      }
-
-      /* Custom Slider Styling */
-      .slider-container {
-        display: flex;
-        align-items: center;
-        height: 30px;
-      }
-
-      #compass-slider {
-        -webkit-appearance: none;
-        width: 140px;
-        height: 6px;
-        background: #e0e0e0;
-        border-radius: 3px;
-        outline: none;
-        cursor: pointer;
-        position: relative;
-      }
-
-      /* Slider Thumb (Der Knopf) */
-      #compass-slider::-webkit-slider-thumb {
-        -webkit-appearance: none;
-        width: 20px;
-        height: 20px;
-        background: white;
-        border: 2px solid #2196f3; /* Blaues Highlight */
-        border-radius: 50%;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-        transition: transform 0.1s;
-        margin-top: -7px; /* Zentrieren */
-      }
-
-      #compass-slider::-webkit-slider-thumb:active {
-        transform: scale(1.2);
-        background: #2196f3;
-      }
-
-      /* Firefox Support */
-      #compass-slider::-moz-range-thumb {
-        width: 20px;
-        height: 20px;
-        background: white;
-        border: 2px solid #2196f3;
-        border-radius: 50%;
-        box-shadow: 0 2px 6px rgba(0, 0, 0, 0.15);
-        cursor: pointer;
-      }
-
-      /* Der Flip Button */
-      .pro-icon-btn {
-        width: 36px;
-        height: 36px;
-        border-radius: 50%;
-        border: 1px solid #eee;
-        background: white;
-        color: #555;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        cursor: pointer;
-        box-shadow: 0 2px 5px rgba(0, 0, 0, 0.05);
-        transition: all 0.2s;
-      }
-
-      .pro-icon-btn svg {
-        width: 20px;
-        height: 20px;
-        fill: currentColor;
-      }
-
-      .pro-icon-btn:hover {
-        background: #f5f5f5;
-        color: #2196f3;
-        transform: translateY(-1px);
-        box-shadow: 0 4px 8px rgba(0, 0, 0, 0.1);
-      }
-
-      .pro-icon-btn:active {
-        transform: translateY(0);
-        background: #e3f2fd;
-      }
-
-      .pro-icon-btn.active {
-        background: #ff5722;
-        border-color: #bf360c;
-        color: white;
-      }
-      .pro-icon-btn.active:hover {
-        background: #f4511e;
-        color: white;
-      }
-      #compass-slider:disabled,
-      #compass-value:disabled {
-        opacity: 0.45;
-        cursor: not-allowed;
-      }
-
-      /* --- ZOOM-LEISTE --- */
-      .zoom-bar {
-        position: fixed;
-        left: calc(14px + env(safe-area-inset-left, 0px));
-        bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-        display: flex;
-        flex-direction: column;
-        gap: 6px;
-        z-index: 90;
-      }
-      .zoom-bar button {
-        width: 42px;
-        height: 42px;
-        border-radius: 12px;
-        border: 1px solid #ddd;
-        background: rgba(255, 255, 255, 0.95);
-        color: #444;
-        font-size: 20px;
-        font-weight: 700;
-        cursor: pointer;
-        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 0;
-      }
-      .zoom-bar button.zoom-text {
-        font-size: 11px;
-      }
-      .zoom-bar button svg {
-        width: 22px;
-        height: 22px;
-        fill: currentColor;
-      }
-      .zoom-bar button:active {
-        background: #e3f2fd;
-      }
-
-      /* Schmale Bildschirme (iPad hochkant, Handy): Werkzeugleiste umbrechen
-         statt seitlich zu scrollen, damit alle Knöpfe sichtbar bleiben */
-      @media (max-width: 1000px) {
-        #toolbar {
-          flex-wrap: wrap;
-          row-gap: 6px;
-          overflow-x: visible;
-        }
-        #toolbar .spacer {
-          display: none;
+          padding: 9px 11px;
         }
       }
 
-      /* Längenanzeige im Längen-Slider */
-      .length-value {
-        min-width: 64px;
-        text-align: center;
-        font-weight: 700;
-        font-size: 16px;
-        color: #5c6bc0;
-      }
-      /* Längen-Slider über der Zirkel-Leiste, wenn beide offen sind */
-      body.compass-mode .length-slider-ui {
-        bottom: calc(110px + env(safe-area-inset-bottom, 0px));
-      }
-
-      /* Hinweis im Tutorial-Status */
-      .status-hint {
-        color: #e65100;
-        font-weight: 500;
-        line-height: 1.45;
-      }
-
-      /* Damit das Ausblenden weich passiert */
-      .keyboard-hint {
-        transition:
-          opacity 0.3s,
-          visibility 0.3s;
-      }
-
-      /* Wenn der Zirkel-Modus aktiv ist, Hinweise verstecken */
-      body.compass-mode .keyboard-hint {
-        opacity: 0;
-        visibility: hidden;
-      }
-
-      /* Stil für ausgewähltes Objekt */
-      .selected {
-        stroke: #d32f2f !important; /* Rot */
-        stroke-dasharray: 5, 5; /* Gestrichelt */
-        stroke-width: 3px !important;
-        filter: drop-shadow(0 0 3px rgba(211, 47, 47, 0.5));
-      }
-
-      /* Speziell für Text-Labels */
-      text.selected {
-        fill: #d32f2f !important;
-        stroke: none !important;
-        font-weight: 900 !important;
-      }
-
-      /* LÄNGEN-POPUP */
-      .length-popup-overlay {
-        position: fixed;
-        top: 0;
-        left: 0;
-        right: 0;
-        bottom: 0;
-        background: rgba(0, 0, 0, 0.5);
-        display: none;
-        align-items: center;
-        justify-content: center;
-        z-index: 10000;
-        backdrop-filter: blur(4px);
-        -webkit-backdrop-filter: blur(4px);
-      }
-
-      .length-popup-overlay.visible {
-        display: flex;
-      }
-
-      .length-popup {
-        background: white;
-        border-radius: 16px;
-        padding: 24px;
-        min-width: 280px;
-        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
-        animation: popupSlideIn 0.25s ease;
-      }
-
-      @keyframes popupSlideIn {
-        from {
-          opacity: 0;
-          transform: translateY(-20px) scale(0.95);
-        }
-        to {
-          opacity: 1;
-          transform: translateY(0) scale(1);
-        }
-      }
-
-      .length-popup h3 {
-        margin: 0 0 8px 0;
-        font-size: 1.3em;
-        text-align: center;
-      }
-
-      .length-popup p {
-        margin: 0 0 20px 0;
-        text-align: center;
-        color: #666;
-        font-size: 14px;
-      }
-
-      .length-input-group {
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 8px;
-        margin-bottom: 24px;
-      }
-
-      .length-input-group input {
-        width: 100px;
-        padding: 14px 16px;
-        border: 2px solid #e0e0e0;
-        border-radius: 12px;
-        font-size: 24px;
-        font-weight: 700;
-        text-align: center;
-        color: #2196f3;
-        transition: border-color 0.2s;
-      }
-
-      .length-input-group input:focus {
-        outline: none;
-        border-color: #2196f3;
-      }
-
-      .length-input-group .unit {
-        font-size: 18px;
-        font-weight: 600;
-        color: #666;
-      }
-
-      .length-popup-buttons {
-        display: flex;
-        gap: 12px;
-      }
-
-      .popup-btn {
-        flex: 1;
-        padding: 14px 20px;
-        border: none;
-        border-radius: 10px;
-        font-size: 15px;
-        font-weight: 600;
-        cursor: pointer;
-        transition: all 0.2s;
-      }
-
-      .popup-btn.secondary {
-        background: #f5f5f5;
-        color: #666;
-      }
-
-      .popup-btn.secondary:hover {
-        background: #e0e0e0;
-      }
-
-      .popup-btn.primary {
-        background: linear-gradient(135deg, #2196f3, #1976d2);
-        color: white;
-      }
-
-      .popup-btn.primary:hover {
-        box-shadow: 0 4px 12px rgba(33, 150, 243, 0.4);
-        transform: translateY(-1px);
-      }
-
-      .popup-btn.primary:active {
-        transform: translateY(0);
-      }
-
-      /* LÄNGEN-SLIDER UI */
-      .length-slider-ui {
-        position: fixed;
-        bottom: calc(24px + env(safe-area-inset-bottom, 0px));
-        left: 50%;
-        transform: translateX(-50%) translateY(150%);
-
-        display: flex;
-        align-items: center;
-        gap: 16px;
-
-        background: rgba(255, 255, 255, 0.95);
-        backdrop-filter: blur(20px);
-        -webkit-backdrop-filter: blur(20px);
-
-        padding: 12px 20px;
-        border-radius: 50px;
-        border: 1px solid rgba(255, 255, 255, 0.8);
-        box-shadow:
-          0 20px 40px rgba(0, 0, 0, 0.15),
-          0 4px 12px rgba(0, 0, 0, 0.1),
-          inset 0 1px 0 rgba(255, 255, 255, 0.6);
-
-        z-index: 2000;
-        transition: transform 0.4s cubic-bezier(0.19, 1, 0.22, 1);
-      }
-
-      .length-slider-ui.visible {
-        transform: translateX(-50%) translateY(0);
-        visibility: visible;
-        pointer-events: auto;
-      }
-      .length-slider-ui:not(.visible),
-      .compass-ui-pro:not(.visible) {
-        visibility: hidden;
-        pointer-events: none;
-        transition:
-          transform 0.4s cubic-bezier(0.19, 1, 0.22, 1),
-          visibility 0s 0.4s;
-      }
-
-      .length-slider-row {
-        display: flex;
-        align-items: center;
-        gap: 16px;
-      }
-
-      .length-slider-container {
-        width: 200px;
-      }
-
-      #line-length-slider {
-        -webkit-appearance: none;
-        width: 100%;
-        height: 8px;
-        background: linear-gradient(to right, #e0e0e0, #e0e0e0);
-        border-radius: 4px;
-        outline: none;
-        cursor: pointer;
-      }
-
-      #line-length-slider::-webkit-slider-thumb {
-        -webkit-appearance: none;
-        width: 28px;
-        height: 28px;
-        background: linear-gradient(135deg, #667eea, #764ba2);
-        border: 3px solid white;
-        border-radius: 50%;
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-        cursor: grab;
-        transition:
-          transform 0.15s,
-          box-shadow 0.15s;
-      }
-
-      #line-length-slider::-webkit-slider-thumb:hover {
-        transform: scale(1.1);
-        box-shadow: 0 6px 16px rgba(102, 126, 234, 0.5);
-      }
-
-      #line-length-slider::-webkit-slider-thumb:active {
-        cursor: grabbing;
-        transform: scale(1.15);
-      }
-
-      #line-length-slider::-moz-range-thumb {
-        width: 28px;
-        height: 28px;
-        background: linear-gradient(135deg, #667eea, #764ba2);
-        border: 3px solid white;
-        border-radius: 50%;
-        box-shadow: 0 4px 12px rgba(102, 126, 234, 0.4);
-        cursor: grab;
-      }
-
-      .length-btn {
-        width: 44px;
-        height: 44px;
-        border-radius: 50%;
-        border: none;
-        font-size: 20px;
-        font-weight: bold;
-        cursor: pointer;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        transition: all 0.2s;
-      }
-
-      .length-btn.cancel {
-        background: #f5f5f5;
-        color: #999;
-      }
-
-      .length-btn.cancel:hover {
-        background: #ffebee;
-        color: #f44336;
-        transform: scale(1.05);
-      }
-
-      .length-btn.confirm {
-        background: linear-gradient(135deg, #4caf50, #45a049);
-        color: white;
-        box-shadow: 0 4px 12px rgba(76, 175, 80, 0.3);
-      }
-
-      .length-btn.confirm:hover {
-        transform: scale(1.05);
-        box-shadow: 0 6px 16px rgba(76, 175, 80, 0.4);
-      }
-
-      .length-btn:active {
-        transform: scale(0.95) !important;
-      }
-
-      /* Preview-Linie Style */
-      .preview-construction-line {
-        stroke: #667eea;
-        stroke-width: 3;
-        stroke-dasharray: 8, 4;
-        stroke-linecap: round;
-        opacity: 0.8;
-        pointer-events: none;
-        animation: dashFlow 0.5s linear infinite;
-      }
-
-      @keyframes dashFlow {
-        to {
-          stroke-dashoffset: -12;
-        }
-      }
-
-      /* Endpunkt-Marker für Vorschau */
-      .preview-endpoint {
-        fill: #667eea;
-        opacity: 0.6;
-      }
-
-      @media (max-width: 480px) {
-        .length-slider-ui {
-          bottom: 20px;
-          padding: 10px 16px;
-        }
-
-        .length-slider-container {
-          width: 150px;
-        }
-
-        .length-btn {
+      @media (max-width: 390px) {
+        #toolbar .btn {
           width: 40px;
           height: 40px;
-          font-size: 18px;
         }
-      }
-
-      /* Smartphones (Portrait): Tutorial-Panel kleiner */
-      @media (max-width: 480px) {
-        #tutorial-panel {
-          width: 280px;
-          max-width: 90vw;
-          right: 8px;
-          top: 70px;
-        }
-        #tutorial-panel.minimized {
-          width: auto;
-        }
-      }
-
-      /* ===== BESSERE TOUCH-BEDIENUNG AUF MOBILE ===== */
-      @media (pointer: coarse) {
-        /* Größere Hit-Areas für den Zirkel */
-        #compass-group .hit-area {
-          stroke: transparent;
-          stroke-width: 40px;
-        }
-
-        /* Größere Buttons */
-        #compass-group .ui-bg {
-          r: 18 !important;
-        }
-
-        /* Dickere Linien zum Anfassen */
-        .geo-line {
-          stroke-width: 4px;
-        }
-      }
-
-      /* Auf sehr kleinen Bildschirmen */
-      @media (max-width: 500px) {
-        /* Zirkel-UI unten kleiner machen */
-        .compass-ui-pro {
-          padding: 8px 12px;
-          gap: 10px;
-          bottom: 20px;
-        }
-
         #compass-slider {
-          width: 100px;
+          width: 72px;
         }
-
-        #compass-value {
-          width: 45px;
-          font-size: 16px;
+        #pill-next-btn .next-label {
+          display: none;
         }
-
-        .readout-label {
-          font-size: 8px;
-        }
-
-        .pro-icon-btn {
+        #pill-next-btn {
           width: 32px;
-          height: 32px;
-        }
-      }
-
-      /* Tutorial-Panel immer unterhalb der (evtl. zweizeiligen) Werkzeugleiste */
-      #tutorial-panel {
-        top: calc(var(--toolbar-h, 82px) + 8px);
-        max-height: calc(100dvh - var(--toolbar-h, 82px) - 24px);
-      }
-      @media (max-width: 600px) {
-        #tutorial-panel {
-          max-height: 55dvh;
-        }
-        #compass-value {
-          width: 58px;
-        }
-        body.compass-mode .zoom-bar {
-          bottom: calc(96px + env(safe-area-inset-bottom, 0px));
+          padding: 0;
         }
       }
     </style>
   </head>
   <body>
-    <div id="toolbar">
-      <div class="tool-group">
-        <button class="btn" id="btn-select" onclick="setTool('select')">
+    <!-- SCHWEBENDE GLAS-CHIPS OBEN (VARIANTE C) -->
+    <div class="top-floating-bar" id="top-floating-bar">
+      <div class="top-chip-group">
+        <button
+          class="chip-icon-btn standalone"
+          id="btn-menu"
+          onclick="toggleAppMenu()"
+          title="Menü"
+          aria-label="Menü öffnen"
+        >
           <svg viewBox="0 0 24 24">
             <path
-              d="M10 9h4V6h3l-5-5-5 5h3v3zm-1 1H6V7l-5 5 5 5v-3h3v-4zm14 2l-5-5v3h-3v4h3v3l5-5zm-9 3h-4v3H7l5 5 5-5h-3v-3z"
+              d="M4 7h16M4 12h16M4 17h16"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+          </svg>
+        </button>
+        <button
+          class="chip-pill-btn"
+          id="btn-tutorial"
+          onclick="showTutorialMenu()"
+          title="Schritt-für-Schritt-Anleitungen"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3z" />
+            <path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z" />
+          </svg>
+          <span class="pill-label">Anleitung</span>
+        </button>
+      </div>
+
+      <!-- ZENTRALE TUTORIAL-PILLE (nur sichtbar während eines Tutorials) -->
+      <div class="glass-chip" id="tutorial-pill">
+        <span class="pill-step-badge" id="pill-step-badge">1/5</span>
+        <button
+          class="pill-step-trigger"
+          id="pill-step-trigger"
+          onclick="toggleTutorialMinimize()"
+          title="Anleitung auf- oder zuklappen"
+        >
+          <span class="pill-step-title" id="pill-step-title">Schritt</span>
+          <span class="pill-chevron">▾</span>
+        </button>
+        <span class="pill-status-dot" id="pill-status-dot" title="Noch offen"></span>
+        <button
+          id="pill-next-btn"
+          onclick="onPillNextClick()"
+          title="Nächster Schritt"
+        >
+          <svg viewBox="0 0 24 24">
+            <path d="M9 16.17L4.83 12l-1.42 1.41L9 19 21 7l-1.41-1.41z" />
+          </svg>
+          <span class="next-label" id="pill-next-label">Weiter</span>
+        </button>
+      </div>
+
+      <div class="top-chip-group">
+        <div class="glass-chip undo-redo-chip">
+          <button
+            class="chip-icon-btn"
+            id="btn-undo"
+            onclick="historyManager.undo()"
+            title="Rückgängig (Strg+Z)"
+            aria-label="Rückgängig"
+            disabled
+          >
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"
+              />
+            </svg>
+          </button>
+          <button
+            class="chip-icon-btn"
+            id="btn-redo"
+            onclick="historyManager.redo()"
+            title="Wiederholen (Strg+Y)"
+            aria-label="Wiederholen"
+            disabled
+          >
+            <svg viewBox="0 0 24 24">
+              <path
+                d="M18.4 10.6C16.55 9 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"
+              />
+            </svg>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- HAUPTMENÜ-DROPDOWN (☰ oben links) -->
+    <div class="dropdown-menu" id="app-menu-dropdown">
+      <button
+        class="dropdown-item"
+        onclick="
+          closeAppMenu();
+          showTutorialMenu();
+        "
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3z" />
+          <path d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z" />
+        </svg>
+        <span>Anleitungen wählen</span>
+      </button>
+      <div class="dropdown-divider"></div>
+      <button
+        class="dropdown-item"
+        id="btn-new"
+        onclick="
+          closeAppMenu();
+          newDrawing();
+        "
+      >
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11zM11 11h2v3h3v2h-3v3h-2v-3H8v-2h3v-3z"
+          />
+        </svg>
+        <span>Neue Zeichnung</span>
+      </button>
+      <button
+        class="dropdown-item"
+        onclick="
+          closeAppMenu();
+          zoomToFit();
+        "
+      >
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M3 5v4h2V5h4V3H5a2 2 0 0 0-2 2zm2 10H3v4a2 2 0 0 0 2 2h4v-2H5v-4zm14 4h-4v2h4a2 2 0 0 0 2-2v-4h-2v4zm0-16h-4v2h4v4h2V5a2 2 0 0 0-2-2z"
+          />
+        </svg>
+        <span>Alles anzeigen</span>
+      </button>
+      <button
+        class="dropdown-item"
+        onclick="
+          closeAppMenu();
+          exportPNG();
+        "
+      >
+        <svg viewBox="0 0 24 24">
+          <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
+        </svg>
+        <span>Als Bild speichern (PNG)</span>
+      </button>
+    </div>
+
+    <!-- SCHWEBENDES WERKZEUG-DOCK UNTEN (VARIANTE C) -->
+    <div id="toolbar">
+      <div class="tool-group">
+        <button
+          class="btn"
+          id="btn-select"
+          onclick="setTool('select')"
+          title="Auswählen & Verschieben (V)"
+        >
+          <svg viewBox="0 0 24 24">
+            <path
+              d="M5.5 3.5l12.5 8.2-5.4 1.1-2.6 5.2-4.5-14.5z"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.9"
+              stroke-linejoin="round"
             />
           </svg>
           <span>Schieben</span>
         </button>
-        <button class="btn" id="btn-point" onclick="setTool('point')">
-          <!-- Ein echtes SVG Kreuz statt Text -->
+        <button
+          class="btn"
+          id="btn-point"
+          onclick="setTool('point')"
+          title="Punkt setzen (P)"
+        >
           <svg viewBox="0 0 24 24">
             <path
-              d="M12 2C6.47 2 2 6.47 2 12s4.47 10 10 10 10-4.47 10-10S17.53 2 12 2zm5 13.59L15.59 17 12 13.41 8.41 17 7 15.59 10.59 12 7 8.41 8.41 7 12 10.59 15.59 7 17 8.41 13.41 12 17 15.59z"
+              d="M6 6L18 18M18 6L6 18"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2.1"
+              stroke-linecap="round"
             />
           </svg>
           <span>Punkt</span>
         </button>
-        <button class="btn" id="btn-line" onclick="toggleLineDropdown()">
+        <button
+          class="btn"
+          id="btn-line"
+          onclick="toggleLineDropdown()"
+          title="Linien & Konstruktionen (L)"
+        >
           <svg viewBox="0 0 24 24">
-            <path d="M3.5 22 2 20.5 20.5 2 22 3.5Z" />
-            <circle cx="4" cy="20" r="2.5" />
-            <circle cx="20" cy="4" r="2.5" />
+            <line
+              x1="5"
+              y1="19"
+              x2="19"
+              y2="5"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+            />
+            <circle cx="5" cy="19" r="2.2" />
+            <circle cx="19" cy="5" r="2.2" />
           </svg>
           <span>Linien</span>
         </button>
-        <button class="btn" id="btn-compass" onclick="toggleCompass()">
+        <button
+          class="btn"
+          id="btn-compass"
+          onclick="toggleCompass()"
+          title="Zirkel ein-/ausblenden (Z)"
+        >
           <svg viewBox="0 0 24 24">
             <path
               d="M12 2a2 2 0 0 0-2 2c0 .74.4 1.38 1 1.72V7h2V5.72c.6-.34 1-.98 1-1.72a2 2 0 0 0-2-2zm-1 7L7 22h2l1.5-5h3l1.5 5h2L13 9h-2zm1 3.5L13.5 17h-3L12 12.5z"
@@ -1853,7 +2186,12 @@
           </svg>
           <span>Zirkel</span>
         </button>
-        <button class="btn" id="btn-geodreieck" onclick="toggleGeodreieck()" title="Geodreieck (D)">
+        <button
+          class="btn"
+          id="btn-geodreieck"
+          onclick="toggleGeodreieck()"
+          title="Geodreieck ein-/ausblenden (D)"
+        >
           <svg viewBox="0 0 24 24">
             <path
               d="M2 19 L12 6 L22 19 Z"
@@ -1871,7 +2209,12 @@
           </svg>
           <span>Geodreieck</span>
         </button>
-        <button class="btn" id="btn-pen" onclick="setTool('pen')" title="Stift: an den Kanten des Geodreiecks zeichnen (S)">
+        <button
+          class="btn"
+          id="btn-pen"
+          onclick="setTool('pen')"
+          title="Stift: an den Kanten des Geodreiecks zeichnen (S)"
+        >
           <svg viewBox="0 0 24 24">
             <path
               d="M3 21l1.2-4.6L16.6 4a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L7.6 19.8 3 21z"
@@ -1880,14 +2223,24 @@
               stroke-width="1.8"
               stroke-linejoin="round"
             />
-            <path d="M14.8 5.8l3.4 3.4M4.2 16.4l3.4 3.4" fill="none" stroke="currentColor" stroke-width="1.5" />
+            <path
+              d="M14.8 5.8l3.4 3.4M4.2 16.4l3.4 3.4"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.5"
+            />
           </svg>
           <span>Stift</span>
         </button>
       </div>
       <div class="separator"></div>
-      <div class="tool-group">
-        <button class="btn" id="btn-angle" onclick="setTool('angle')">
+      <div class="tool-group desktop-only-tool">
+        <button
+          class="btn"
+          id="btn-angle"
+          onclick="setTool('angle')"
+          title="Winkel einzeichnen (W)"
+        >
           <svg viewBox="0 0 24 24">
             <path
               d="M4 20 L4 4"
@@ -1922,10 +2275,12 @@
           </svg>
           <span>Winkel</span>
         </button>
-      </div>
-      <div class="separator"></div>
-      <div class="tool-group">
-        <button class="btn" id="btn-measure" onclick="toggleMeasureDropdown()">
+        <button
+          class="btn"
+          id="btn-measure"
+          onclick="toggleMeasureDropdown()"
+          title="Strecke oder Winkel messen (M / G)"
+        >
           <svg viewBox="0 0 24 24">
             <rect
               x="2"
@@ -1965,93 +2320,90 @@
           <span>Messen</span>
         </button>
       </div>
-      <div class="separator"></div>
-      <div class="tool-group">
-        <button class="btn" id="btn-tutorial" onclick="showTutorialMenu()">
-          <svg viewBox="0 0 24 24">
-            <path d="M12 3L1 9l11 6 9-4.91V17h2V9L12 3z" fill="currentColor" />
-            <path
-              d="M5 13.18v4L12 21l7-3.82v-4L12 17l-7-3.82z"
-              fill="currentColor"
-            />
-          </svg>
-          <span>Anleitung</span>
-        </button>
-      </div>
-      <div class="spacer"></div>
-      <div class="tool-group">
-        <button
-          class="btn"
-          id="btn-new"
-          onclick="newDrawing()"
-          title="Neue Zeichnung (alles löschen)"
-        >
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M14 2H6c-1.1 0-2 .9-2 2v16c0 1.1.9 2 2 2h12c1.1 0 2-.9 2-2V8l-6-6zm4 18H6V4h7v5h5v11zM11 11h2v3h3v2h-3v3h-2v-3H8v-2h3v-3z"
-            />
-          </svg>
-          <span>Neu</span>
-        </button>
-        <button
-          class="btn"
-          id="btn-rename"
-          onclick="renameSelected()"
-          title="Ausgewählten Punkt umbenennen (oder Doppeltipp auf den Punkt)"
-          style="opacity: 0.5; pointer-events: none"
-        >
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
-            />
-          </svg>
-          <span>Name</span>
-        </button>
-        <button
-          class="btn"
-          id="btn-delete"
-          onclick="deleteSelected()"
-          title="Ausgewähltes Objekt löschen (Entf)"
-          style="opacity: 0.5; pointer-events: none"
-        >
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
-            />
-          </svg>
-          <span>Löschen</span>
-        </button>
-        <button class="btn" onclick="historyManager.undo()">
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M12.5 8c-2.65 0-5.05.99-6.9 2.6L2 7v9h9l-3.62-3.62c1.39-1.16 3.16-1.88 5.12-1.88 3.54 0 6.55 2.31 7.6 5.5l2.37-.78C21.08 11.03 17.15 8 12.5 8z"
-            />
-          </svg>
-          <span>Zurück</span>
-        </button>
-        <button
-          class="btn"
-          onclick="historyManager.redo()"
-          aria-label="Wiederholen"
-        >
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M18.4 10.6C16.55 9 14.15 8 11.5 8c-4.65 0-8.58 3.03-9.96 7.22L3.9 16c1.05-3.19 4.05-5.5 7.6-5.5 1.95 0 3.73.72 5.12 1.88L13 16h9V7l-3.6 3.6z"
-            />
-          </svg>
-          <span>Vor</span>
-        </button>
-        <button
-          class="btn"
-          onclick="exportPNG()"
-          aria-label="Als PNG exportieren"
-        >
-          <svg viewBox="0 0 24 24">
-            <path d="M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z" />
-          </svg>
-          <span>Export</span>
-        </button>
-      </div>
+      <!-- Kompakter „Mehr“-Button auf Smartphones (< 640px) für Winkel & Messen -->
+      <button
+        class="btn"
+        id="btn-more"
+        onclick="toggleMoreDropdown()"
+        title="Weitere Werkzeuge (Winkel & Messen)"
+      >
+        <svg viewBox="0 0 24 24">
+          <circle cx="5" cy="12" r="2" />
+          <circle cx="12" cy="12" r="2" />
+          <circle cx="19" cy="12" r="2" />
+        </svg>
+        <span>Mehr</span>
+      </button>
+    </div>
+
+    <!-- MEHR-WERKZEUGE-DROPDOWN (Smartphone) -->
+    <div class="dropdown-menu" id="more-dropdown">
+      <button
+        class="dropdown-item"
+        id="more-item-angle"
+        onclick="
+          closeMoreDropdown();
+          setTool('angle');
+        "
+      >
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M4 20 L4 5 M4 20 L19 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+            stroke-linecap="round"
+          />
+          <path
+            d="M4 12 A 8 8 0 0 0 12 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.5"
+            stroke-dasharray="3 2"
+          />
+        </svg>
+        <span>Winkel einzeichnen</span><kbd>W</kbd>
+      </button>
+      <button
+        class="dropdown-item"
+        id="more-item-dist"
+        onclick="
+          closeMoreDropdown();
+          selectMeasureTool('measure-dist');
+        "
+      >
+        <svg viewBox="0 0 24 24">
+          <rect
+            x="2"
+            y="8"
+            width="20"
+            height="8"
+            rx="1"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          />
+        </svg>
+        <span>Strecke messen</span><kbd>M</kbd>
+      </button>
+      <button
+        class="dropdown-item"
+        id="more-item-deg"
+        onclick="
+          closeMoreDropdown();
+          selectMeasureTool('measure-deg');
+        "
+      >
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M4 20 L4 8 M4 20 L16 20"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="2"
+          />
+        </svg>
+        <span>Winkel messen</span><kbd>G</kbd>
+      </button>
     </div>
 
     <div class="dropdown-menu" id="measure-dropdown">
@@ -2083,7 +2435,7 @@
       </button>
     </div>
 
-    <!-- NEUES LINIEN MENÜ -->
+    <!-- LINIEN-MENÜ -->
     <div class="dropdown-menu" id="line-dropdown">
       <button class="dropdown-item" onclick="selectLineTool('line-segment')">
         <svg viewBox="0 0 24 24">
@@ -2187,7 +2539,7 @@
               event.stopPropagation();
               toggleTutorialMinimize();
             "
-            title="Minimieren"
+            title="In die obere Leiste einklappen"
           >
             −
           </button>
@@ -2197,7 +2549,7 @@
               event.stopPropagation();
               closeTutorial();
             "
-            title="Schließen"
+            title="Anleitung beenden"
           >
             ×
           </button>
@@ -2575,15 +2927,34 @@
       </svg>
     </div>
 
-    <div class="keyboard-hint">
-      <span><kbd>V</kbd> Schieben</span>
-      <span><kbd>P</kbd> Punkt</span>
-      <span><kbd>L</kbd> Linie</span>
-      <span><kbd>Z</kbd> Zirkel</span>
-      <span><kbd>D</kbd> Geodreieck</span>
-      <span><kbd>S</kbd> Stift</span>
-      <span><kbd>F</kbd> Spiegeln</span>
-      <span><kbd>M</kbd> Messen</span>
+    <!-- KONTEXT-PILLE FÜR AUSGEWÄHLTES OBJEKT -->
+    <div id="selection-ui" class="selection-ui glass-chip">
+      <button
+        class="sel-action-btn"
+        id="btn-rename"
+        onclick="renameSelected()"
+        title="Ausgewählten Punkt umbenennen"
+      >
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"
+          />
+        </svg>
+        <span>Name</span>
+      </button>
+      <button
+        class="sel-action-btn danger"
+        id="btn-delete"
+        onclick="deleteSelected()"
+        title="Ausgewähltes Objekt löschen (Entf)"
+      >
+        <svg viewBox="0 0 24 24">
+          <path
+            d="M6 19c0 1.1.9 2 2 2h8c1.1 0 2-.9 2-2V7H6v12zM19 4h-3.5l-1-1h-5l-1 1H5v2h14V4z"
+          />
+        </svg>
+        <span>Löschen</span>
+      </button>
     </div>
 
     <div id="compass-ui" class="compass-ui-pro">
@@ -2653,10 +3024,10 @@
       </div>
     </div>
 
-    <!-- ZOOM-LEISTE -->
-    <div class="zoom-bar" id="zoom-bar">
+    <!-- ZOOM-LEISTE (Tablet & Desktop) + MOBILER ZOOM-RESET-CHIP -->
+    <div class="zoom-bar glass-chip" id="zoom-bar">
       <button onclick="zoomBy(1.25)" title="Vergrößern (+)">+</button>
-      <button class="zoom-text" onclick="zoomReset()" title="Zoom zurücksetzen (0)">100%</button>
+      <button class="zoom-text" id="zoom-readout" onclick="zoomReset()" title="Zoom zurücksetzen (0)">100%</button>
       <button onclick="zoomBy(0.8)" title="Verkleinern (−)">−</button>
       <button onclick="zoomToFit()" title="Alles anzeigen">
         <svg viewBox="0 0 24 24">
@@ -2666,6 +3037,14 @@
         </svg>
       </button>
     </div>
+    <button
+      class="zoom-reset-chip glass-chip"
+      id="zoom-chip"
+      onclick="zoomReset()"
+      title="Zoom auf 100% zurücksetzen"
+    >
+      <span id="zoom-chip-text">100%</span> ↺
+    </button>
 
     <!-- RENAME MODAL -->
     <div id="rename-modal" class="length-popup-overlay">
@@ -4408,7 +4787,7 @@
       }
       function stepCompassAt(M, pinned) {
         if (!M) return false;
-        if (!isCompassVisible) return Tut.fail("Tippe oben auf „Zirkel“ (oder Taste Z).");
+        if (!isCompassVisible) return Tut.fail("Tippe unten auf „Zirkel“ (oder Taste Z).");
         if (Geo.dist(compass, M) > 1)
           return Tut.fail(
             `Ziehe den Zirkel an der Nadel (dem Schenkel mit der Spitze), bis die Spitze auf ${M.name} liegt – sie rastet dort ein.`,
@@ -4472,7 +4851,7 @@
         return msg ? Tut.ok(msg) : true;
       }
       function stepGdMoved(cm) {
-        if (!gd.visible) return Tut.fail("Tippe oben auf „Geodreieck“ (oder Taste D).");
+        if (!gd.visible) return Tut.fail("Tippe unten auf „Geodreieck“ (oder Taste D).");
         const s = stepMemo("pos", () => ({ x: gd.x, y: gd.y }));
         const d = Geo.dist(gd, s);
         if (d < cmToPx(cm))
@@ -4482,7 +4861,7 @@
         return Tut.ok(`um ${fmtCm1(d)} cm verschoben`);
       }
       function stepGdTurned(deg) {
-        if (!gd.visible) return Tut.fail("Tippe oben auf „Geodreieck“ (oder Taste D).");
+        if (!gd.visible) return Tut.fail("Tippe unten auf „Geodreieck“ (oder Taste D).");
         const s = stepMemo("rot", () => gd.rot);
         const d = Math.abs(((((gd.rot - s) % 360) + 540) % 360) - 180);
         if (d < deg)
@@ -6169,7 +6548,7 @@
             {
               title: "Zirkel holen und verschieben",
               description:
-                "Tippe oben auf <strong>Zirkel</strong> (Z). Fasse ihn am <strong>Schenkel mit der Nadelspitze</strong> an und ziehe ihn, bis die Spitze genau auf <strong>M</strong> liegt – sie rastet dort ein.",
+                "Tippe unten auf <strong>Zirkel</strong> (Z). Fasse ihn am <strong>Schenkel mit der Nadelspitze</strong> an und ziehe ihn, bis die Spitze genau auf <strong>M</strong> liegt – sie rastet dort ein.",
               hint: "Am Nadel-Schenkel verschiebst du den ganzen Zirkel. Der Radius bleibt dabei gleich.",
               illustration: ILL_ZB[1],
               autoTool: null,
@@ -6272,7 +6651,7 @@
           steps: [
             {
               title: "Hinlegen und verschieben",
-              description: `Tippe oben auf <strong>Geodreieck</strong> (D). Fasse es am blauen Griff ${UI_ICO.move} in der Mitte an und <strong>verschiebe</strong> es.`,
+              description: `Tippe unten auf <strong>Geodreieck</strong> (D). Fasse es am blauen Griff ${UI_ICO.move} in der Mitte an und <strong>verschiebe</strong> es.`,
               hint: "Der Nullpunkt (die 0 in der Mitte der langen Kante) rastet an Punkten und Linien ein.",
               illustration: ILL_GB[0],
               autoTool: "select",
@@ -7472,11 +7851,41 @@
       // Das frühere Tutorial-Dropdown gibt es nicht mehr; die Funktion bleibt
       // als leerer Aufruf erhalten, damit bestehende Aufrufe nicht brechen.
       function closeTutorialDropdown() {}
+      function setTutorialMinimized(min) {
+        tutorialMinimized = !!min;
+        const panel = document.getElementById("tutorial-panel");
+        if (panel) panel.classList.toggle("minimized", tutorialMinimized);
+        document.body.classList.toggle(
+          "tutorial-expanded",
+          !!currentTutorial && !tutorialMinimized,
+        );
+      }
       function toggleTutorialMinimize() {
-        tutorialMinimized = !tutorialMinimized;
-        document
-          .getElementById("tutorial-panel")
-          .classList.toggle("minimized", tutorialMinimized);
+        setTutorialMinimized(!tutorialMinimized);
+      }
+      function autoCollapseTutorialOnMobile() {
+        if (currentTutorial && !tutorialMinimized && window.innerWidth < 900) {
+          setTutorialMinimized(true);
+        }
+      }
+      function onPillNextClick() {
+        if (!currentTutorial || !stepValidated) return;
+        if (currentStep === currentTutorial.steps.length - 1) completeTutorial();
+        else tutorialNext();
+      }
+      function syncTutorialPill() {
+        if (!currentTutorial) return;
+        const total = currentTutorial.steps.length;
+        const step = currentTutorial.steps[currentStep];
+        const isLast = currentStep === total - 1;
+        const badge = document.getElementById("pill-step-badge");
+        const title = document.getElementById("pill-step-title");
+        const nextLabel = document.getElementById("pill-next-label");
+        const pill = document.getElementById("tutorial-pill");
+        if (badge) badge.textContent = `${currentStep + 1}/${total}`;
+        if (title) title.textContent = step ? step.title : "";
+        if (nextLabel) nextLabel.textContent = isLast ? "Fertig" : "Weiter";
+        if (pill) pill.classList.toggle("step-done", !!stepValidated);
       }
       // ---------- TUTORIAL-AUSWAHL ----------
       // Symbole im Stil der Werkzeugleiste (24×24, currentColor)
@@ -7506,6 +7915,7 @@
       }
       // Fenster mit Kopfzeile wie das Anleitungs-Fenster
       function openTutorialMenu(title, body, backKey) {
+        selectObject(null);
         document.querySelector(".tutorial-menu-overlay")?.remove();
         const overlay = document.createElement("div");
         overlay.className = "tutorial-menu-overlay";
@@ -7550,7 +7960,7 @@
            <div class="tm-section">Dreieckskonstruktionen</div>
            ${topic("uk", "uk", "Umkreis", "Kreis durch alle drei Ecken")}
            ${topic("ik", "ik", "Inkreis", "Kreis, der alle drei Seiten berührt")}
-           ${tool("schwerpunkt-gd", "sp", "ic-topic", "Seitenhalbierende", "Alle drei Seitenhalbierenden – Schwerpunkt S")}`,
+           ${tool("schwerpunkt-gd", "sp", "ic-topic", "Schwerpunkt", "Alle drei Seitenhalbierenden – Schwerpunkt S")}`,
         );
       }
       // Auswahl der Variante eines Tutorials (Geodreieck / Zirkel / Programm-Werkzeug).
@@ -7637,11 +8047,11 @@
         resetTutorialState();
         updateToolLocks();
         if (toolLocked(activeTool)) setTool("select");
-        tutorialMinimized = false;
-        document.getElementById("tutorial-panel").classList.remove("minimized");
+        document.body.classList.add("tutorial-active");
         document.getElementById("tutorial-panel").classList.add("visible");
         document.getElementById("btn-tutorial").classList.add("active");
         document.getElementById("tutorial-title").textContent = tut.title;
+        setTutorialMinimized(false);
         renderTutorialStep();
         startValidationCheck();
       }
@@ -7655,6 +8065,7 @@
         snapHash.allPoints = [];
         historyStack.length = 0;
         redoStack.length = 0;
+        if (typeof updateHistoryButtons === "function") updateHistoryButtons();
         if (tutorialState._marks) tutorialState._marks = {};
 
         // Beschriftungen wieder bei A bzw. α beginnen
@@ -7677,6 +8088,7 @@
       function closeTutorial() {
         document.getElementById("tutorial-panel").classList.remove("visible");
         document.getElementById("btn-tutorial").classList.remove("active");
+        document.body.classList.remove("tutorial-active", "tutorial-expanded");
         stopValidationCheck();
         Tut.unmarkAll();
         flushElementStamps();
@@ -7723,12 +8135,15 @@
         if (!nextBtn) return;
 
         const { ok, hint, msg } = runStepValidation(currentTutorial.steps[currentStep]);
+        const pill = document.getElementById("tutorial-pill");
+        const dot = document.getElementById("pill-status-dot");
 
         if (ok) {
           if (!stepValidated) {
             stepValidated = true;
             nextBtn.disabled = false;
             nextBtn.classList.add("ready");
+            if (pill) pill.classList.add("step-done");
             if (navigator.vibrate) navigator.vibrate(50);
             renderTutorialProgress();
           }
@@ -7742,8 +8157,10 @@
           stepValidated = false;
           nextBtn.disabled = true;
           nextBtn.classList.remove("ready");
+          if (pill) pill.classList.remove("step-done");
           renderTutorialProgress();
         }
+        if (dot) dot.title = hint ? hint : "Warte auf Aktion …";
         setStepStatus(
           hint
             ? `<span class="status-hint">💡 ${hint}</span>`
@@ -7807,6 +8224,10 @@
         nextBtn.textContent = isLast ? "Fertig" : "Weiter";
         nextBtn.onclick = isLast ? completeTutorial : tutorialNext;
         document.getElementById("tutorial-prev").disabled = currentStep === 0;
+        // Neuen Schritt kurz aufklappen (damit Maße/Skizze sofort lesbar sind);
+        // beim ersten Tippen aufs Blatt klappt er auf Smartphones automatisch ein.
+        setTutorialMinimized(false);
+        syncTutorialPill();
         renderTutorialProgress();
         checkCurrentStep();
       }
@@ -7894,11 +8315,14 @@
         const cr = container.getBoundingClientRect();
         const panel = document.getElementById("tutorial-panel");
         const panelOpen =
-          panel && panel.classList.contains("visible") && !panel.classList.contains("minimized");
+          window.innerWidth >= 900 &&
+          panel &&
+          panel.classList.contains("visible") &&
+          !panel.classList.contains("minimized");
         const pr = panelOpen ? panel.getBoundingClientRect() : null;
         const pad = 40;
         const offScreen =
-          s.x < cr.left + pad || s.x > cr.right - pad || s.y < cr.top + 120 || s.y > cr.bottom - 120;
+          s.x < cr.left + pad || s.x > cr.right - pad || s.y < cr.top + 90 || s.y > cr.bottom - 150;
         const underPanel =
           pr && pr.width > 0 &&
           s.x > pr.left - pad && s.x < pr.right + pad && s.y > pr.top - pad && s.y < pr.bottom + pad;
@@ -8096,11 +8520,14 @@
         const cr = container.getBoundingClientRect();
         const panel = document.getElementById("tutorial-panel");
         const pr =
-          panel && panel.classList.contains("visible") && !panel.classList.contains("minimized")
+          window.innerWidth >= 900 &&
+          panel &&
+          panel.classList.contains("visible") &&
+          !panel.classList.contains("minimized")
             ? panel.getBoundingClientRect()
             : null;
         let fx = (cr.left + cr.right) / 2,
-          fy = (cr.top + cr.bottom) / 2;
+          fy = (cr.top + cr.bottom) / 2 - 20;
         if (pr && pr.width > 0) {
           if (pr.left - cr.left > cr.right - pr.right) fx = (cr.left + pr.left) / 2;
           else fy = (pr.bottom + cr.bottom) / 2;
@@ -8678,6 +9105,13 @@
           grid.setAttribute("width", viewport.w + 2 * m);
           grid.setAttribute("height", viewport.h + 2 * m);
         }
+        const pct = Math.round(zoomLevel * 100) + "%";
+        const zr = document.getElementById("zoom-readout");
+        if (zr) zr.textContent = pct;
+        const zc = document.getElementById("zoom-chip");
+        const zct = document.getElementById("zoom-chip-text");
+        if (zct) zct.textContent = pct;
+        if (zc) zc.classList.toggle("zoomed", Math.abs(zoomLevel - 1) > 0.03);
       }
 
       // ---------- ZOOM ----------
@@ -8834,16 +9268,90 @@
         return { x: e.clientX, y: e.clientY };
       }
 
-      // Dropdown direkt unter seinem Button anzeigen (am Bildschirmrand begrenzt)
+      // Dropdown passend über (unteres Dock) oder unter (obere Leiste) seinem Button anzeigen
       function positionDropdown(dropdown, btn) {
+        if (!dropdown || !btn) return;
         const r = btn.getBoundingClientRect();
-        const w = dropdown.offsetWidth || 220;
-        const left = Math.max(8, Math.min(r.left, window.innerWidth - w - 8));
+        const w = dropdown.offsetWidth || 225;
+        const left = Math.max(10, Math.min(r.left, window.innerWidth - w - 10));
         dropdown.style.left = left + "px";
-        dropdown.style.top = r.bottom + 8 + "px";
-        dropdown.style.maxHeight = window.innerHeight - r.bottom - 16 + "px";
         dropdown.style.overflowY = "auto";
+        if (r.top > window.innerHeight * 0.52) {
+          dropdown.style.top = "auto";
+          dropdown.style.bottom = window.innerHeight - r.top + 10 + "px";
+          dropdown.style.maxHeight = Math.max(160, r.top - 24) + "px";
+        } else {
+          dropdown.style.bottom = "auto";
+          dropdown.style.top = r.bottom + 10 + "px";
+          dropdown.style.maxHeight = Math.max(160, window.innerHeight - r.bottom - 24) + "px";
+        }
       }
+
+      let appMenuOpen = false,
+        moreDropdownOpen = false;
+      function toggleAppMenu() {
+        const dropdown = document.getElementById("app-menu-dropdown"),
+          btn = document.getElementById("btn-menu");
+        appMenuOpen = !appMenuOpen;
+        if (appMenuOpen) {
+          closeMeasureDropdown();
+          closeLineDropdown();
+          closeMoreDropdown();
+          dropdown.classList.add("open");
+          positionDropdown(dropdown, btn);
+          requestAnimationFrame(() =>
+            document.addEventListener("pointerdown", closeAppMenuOutside),
+          );
+        } else {
+          closeAppMenu();
+        }
+      }
+      function closeAppMenuOutside(e) {
+        if (
+          !document.getElementById("app-menu-dropdown").contains(e.target) &&
+          !document.getElementById("btn-menu").contains(e.target)
+        )
+          closeAppMenu();
+      }
+      function closeAppMenu() {
+        const d = document.getElementById("app-menu-dropdown");
+        if (d) d.classList.remove("open");
+        appMenuOpen = false;
+        document.removeEventListener("pointerdown", closeAppMenuOutside);
+      }
+
+      function toggleMoreDropdown() {
+        if (helpersLocked()) return lockedToolHint();
+        const dropdown = document.getElementById("more-dropdown"),
+          btn = document.getElementById("btn-more");
+        moreDropdownOpen = !moreDropdownOpen;
+        if (moreDropdownOpen) {
+          closeAppMenu();
+          closeMeasureDropdown();
+          closeLineDropdown();
+          dropdown.classList.add("open");
+          positionDropdown(dropdown, btn);
+          requestAnimationFrame(() =>
+            document.addEventListener("pointerdown", closeMoreDropdownOutside),
+          );
+        } else {
+          closeMoreDropdown();
+        }
+      }
+      function closeMoreDropdownOutside(e) {
+        if (
+          !document.getElementById("more-dropdown").contains(e.target) &&
+          !document.getElementById("btn-more").contains(e.target)
+        )
+          closeMoreDropdown();
+      }
+      function closeMoreDropdown() {
+        const d = document.getElementById("more-dropdown");
+        if (d) d.classList.remove("open");
+        moreDropdownOpen = false;
+        document.removeEventListener("pointerdown", closeMoreDropdownOutside);
+      }
+
       function toggleMeasureDropdown() {
         if (helpersLocked()) return lockedToolHint();
         const dropdown = document.getElementById("measure-dropdown"),
@@ -8852,16 +9360,15 @@
         if (measureDropdownOpen) {
           closeTutorialDropdown();
           closeLineDropdown();
-          positionDropdown(dropdown, btn);
+          closeAppMenu();
+          closeMoreDropdown();
           dropdown.classList.add("open");
-          setTimeout(
-            () =>
-              document.addEventListener("click", closeMeasureDropdownOutside),
-            10,
+          positionDropdown(dropdown, btn);
+          requestAnimationFrame(() =>
+            document.addEventListener("pointerdown", closeMeasureDropdownOutside),
           );
         } else {
-          dropdown.classList.remove("open");
-          document.removeEventListener("click", closeMeasureDropdownOutside);
+          closeMeasureDropdown();
         }
       }
       function closeMeasureDropdownOutside(e) {
@@ -8874,7 +9381,7 @@
       function closeMeasureDropdown() {
         document.getElementById("measure-dropdown").classList.remove("open");
         measureDropdownOpen = false;
-        document.removeEventListener("click", closeMeasureDropdownOutside);
+        document.removeEventListener("pointerdown", closeMeasureDropdownOutside);
       }
       function selectMeasureTool(tool) {
         closeMeasureDropdown();
@@ -8894,11 +9401,12 @@
         if (lineDropdownOpen) {
           closeMeasureDropdown();
           closeTutorialDropdown();
-          positionDropdown(dropdown, document.getElementById("btn-line"));
+          closeAppMenu();
+          closeMoreDropdown();
           dropdown.classList.add("open");
-          setTimeout(
-            () => document.addEventListener("click", closeLineDropdownOutside),
-            10,
+          positionDropdown(dropdown, document.getElementById("btn-line"));
+          requestAnimationFrame(() =>
+            document.addEventListener("pointerdown", closeLineDropdownOutside),
           );
         } else {
           closeLineDropdown();
@@ -8907,7 +9415,7 @@
       function closeLineDropdown() {
         document.getElementById("line-dropdown").classList.remove("open");
         lineDropdownOpen = false;
-        document.removeEventListener("click", closeLineDropdownOutside);
+        document.removeEventListener("pointerdown", closeLineDropdownOutside);
       }
       function closeLineDropdownOutside(e) {
         if (
@@ -9304,9 +9812,13 @@
       // Gesperrte Knöpfe ausgrauen
       function updateToolLocks() {
         const on = helpersLocked();
-        for (const id of ["btn-line", "btn-angle", "btn-measure"]) {
+        for (const id of ["btn-line", "btn-angle", "btn-measure", "btn-more"]) {
           const b = document.getElementById(id);
           if (b) b.classList.toggle("tool-locked", on);
+        }
+        for (const id of ["more-item-angle", "more-item-dist", "more-item-deg"]) {
+          const item = document.getElementById(id);
+          if (item) item.classList.toggle("item-locked", on);
         }
       }
 
@@ -9333,17 +9845,21 @@
           referenceLine = null;
         }
         activeTool = tool;
+        document.body.dataset.tool = tool;
         document.querySelectorAll(".btn").forEach((b) => {
           if (b.id !== "btn-tutorial" && b.id !== "btn-flip")
             b.classList.remove("active");
         });
         if (tool.startsWith("line-"))
           document.getElementById("btn-line").classList.add("active");
-        else if (tool.startsWith("measure-"))
+        else if (tool.startsWith("measure-")) {
           document.getElementById("btn-measure").classList.add("active");
-        else {
+          document.getElementById("btn-more")?.classList.add("active");
+        } else {
           const btn = document.getElementById(`btn-${tool}`);
           if (btn) btn.classList.add("active");
+          if (tool === "angle")
+            document.getElementById("btn-more")?.classList.add("active");
         }
         container.className = "";
         if (activeTool === "select") container.classList.add("cursor-grab");
@@ -9355,6 +9871,8 @@
         closeMeasureDropdown();
         closeLineDropdown();
         closeTutorialDropdown();
+        closeAppMenu();
+        closeMoreDropdown();
         updateMeasureHighlights();
         if (tool !== "line-parallel" && tool !== "line-perpendicular")
           hintBanner.classList.remove("visible");
@@ -9365,12 +9883,19 @@
         if (e.pointerType === "mouse" && e.button !== 0) return; // nur linke Maustaste
         if (
           e.target.closest("#toolbar") ||
+          e.target.closest("#top-floating-bar") ||
           e.target.closest(".dropdown-menu") ||
           e.target.closest("#tutorial-panel") ||
           e.target.closest("#compass-ui") ||
-          e.target.closest("#zoom-bar")
+          e.target.closest("#selection-ui") ||
+          e.target.closest("#length-slider-ui") ||
+          e.target.closest("#zoom-bar") ||
+          e.target.closest("#zoom-chip")
         )
           return;
+
+        // Auf Smartphones/Tablets im Hochformat: Tutorial-Karte beim Antippen des Blatts automatisch einklappen!
+        autoCollapseTutorialOnMobile();
 
         interact.active = true;
         interact.isDragging = false;
@@ -10246,11 +10771,12 @@
           selectedElement.classList.add("selected");
           if (navigator.vibrate) navigator.vibrate(15);
         }
-        setButtonEnabled("btn-delete", !!selectedElement);
-        setButtonEnabled(
-          "btn-rename",
-          !!selectedElement && selectedElement.classList.contains("geo-point-marker"),
-        );
+        const selUi = document.getElementById("selection-ui");
+        if (selUi) selUi.classList.toggle("visible", !!selectedElement);
+        const isPoint =
+          !!selectedElement && selectedElement.classList.contains("geo-point-marker");
+        const renameBtn = document.getElementById("btn-rename");
+        if (renameBtn) renameBtn.style.display = isPoint ? "inline-flex" : "none";
       }
 
       // Löscht das ausgewählte Objekt – mit Undo, inkl. Einrast-Punkten,
@@ -10337,6 +10863,9 @@
         compassSlider = document.getElementById("compass-slider"),
         compassValue = document.getElementById("compass-value"),
         btnCompassFlip = document.getElementById("btn-compass-flip");
+      compassUi.addEventListener("pointerdown", () => {
+        autoCollapseTutorialOnMobile();
+      });
       compassSlider.addEventListener("input", (e) => {
         if (!isCompassVisible || compass.locked) return;
         compass.radius = parseFloat(e.target.value);
@@ -10436,7 +10965,7 @@
           canvasEl.width = w * 2;
           canvasEl.height = h * 2;
           const ctx = canvasEl.getContext("2d");
-          ctx.fillStyle = "white";
+          ctx.fillStyle = "#faf8f2";
           ctx.fillRect(0, 0, canvasEl.width, canvasEl.height);
           ctx.scale(2, 2);
           ctx.drawImage(img, 0, 0, w, h);
@@ -10460,9 +10989,16 @@
           else r.parent.appendChild(r.el);
         }
       }
+      function updateHistoryButtons() {
+        const undoBtn = document.getElementById("btn-undo");
+        const redoBtn = document.getElementById("btn-redo");
+        if (undoBtn) undoBtn.disabled = historyStack.length === 0;
+        if (redoBtn) redoBtn.disabled = redoStack.length === 0;
+      }
       function afterHistoryChange() {
         selectObject(null);
         updateMeasureHighlights();
+        updateHistoryButtons();
         scheduleLabelLayout();
         if (currentTutorial) setTimeout(checkCurrentStep, 50);
       }
@@ -10471,6 +11007,7 @@
           historyStack.push(state);
           redoStack.length = 0;
           if (historyStack.length > MAX_HISTORY) historyStack.shift();
+          updateHistoryButtons();
           scheduleLabelLayout(); // Beschriftungen nicht von neuen Linien verdecken
         },
         undo: () => {
@@ -10789,13 +11326,12 @@
       });
 
       // ===== RESPONSIVE CANVAS (skaliert ALLES gleichmäßig) =====
-      // Höhe der Werkzeugleiste merken (für die Lage des Tutorial-Panels)
+      // Tatsächliche Höhe des unteren Docks merken (für die Lage der Kontext-Pillen darüber)
       const toolbarEl = document.getElementById("toolbar");
       function updateToolbarHeight() {
-        document.documentElement.style.setProperty(
-          "--toolbar-h",
-          toolbarEl.getBoundingClientRect().height + "px",
-        );
+        if (!toolbarEl) return;
+        const h = toolbarEl.getBoundingClientRect().height;
+        if (h > 0) document.documentElement.style.setProperty("--dock-h", h + "px");
       }
       if (window.ResizeObserver) new ResizeObserver(updateToolbarHeight).observe(toolbarEl);
       updateToolbarHeight();
@@ -10854,6 +11390,8 @@
 
       setTimeout(updateResponsiveCanvas, 50);
 
+      setTool("select");
+      updateHistoryButtons();
       updateView();
       updateCompassVisuals();
     </script>
