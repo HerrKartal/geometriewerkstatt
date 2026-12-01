@@ -633,6 +633,48 @@
         border-color: #1976d2;
         color: #fff;
       }
+      .ui-ico.tool {
+        border-radius: 7px;
+        background: #eef2ff;
+        border-color: rgba(67, 97, 238, 0.32);
+        color: var(--accent-dark);
+      }
+      .ui-ico.tool svg {
+        fill: currentColor;
+      }
+      /* Kompakter Zwischen-Tipp unter #tutorial-pill (Variante A für Doppel-Schritte) */
+      #pill-hint-chip {
+        position: fixed;
+        top: calc(var(--top-offset) + 52px);
+        left: 12px;
+        right: 12px;
+        width: fit-content;
+        max-width: min(440px, calc(100vw - 24px));
+        margin: 0 auto;
+        padding: 7px 14px;
+        border-radius: 16px;
+        background: rgba(255, 251, 235, 0.94);
+        backdrop-filter: blur(18px) saturate(180%);
+        -webkit-backdrop-filter: blur(18px) saturate(180%);
+        border: 1px solid rgba(245, 158, 11, 0.42);
+        box-shadow: 0 8px 24px rgba(15, 23, 42, 0.12);
+        color: #9a3412;
+        font-family: inherit;
+        font-size: 12.5px;
+        font-weight: 600;
+        line-height: 1.35;
+        text-align: center;
+        z-index: 945;
+        display: none;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        cursor: pointer;
+        animation: dropdownFade 0.18s ease;
+      }
+      #pill-hint-chip.visible {
+        display: inline-flex;
+      }
       .step-hint {
         background: rgba(67, 97, 238, 0.08);
         border-left: 3.5px solid var(--accent);
@@ -1240,15 +1282,93 @@
         color: #64748b;
         line-height: 1.35;
       }
-      .tm-steps {
-        align-self: flex-start;
+      .tm-badges {
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 6px;
         margin-top: 2px;
+      }
+      .tm-steps {
         font-size: 11px;
         font-weight: 600;
         color: var(--accent-dark);
         background: var(--accent-soft);
         border-radius: 999px;
         padding: 1px 8px;
+      }
+      .tm-done-badge {
+        font-size: 11px;
+        font-weight: 700;
+        color: #15803d;
+        background: rgba(34, 197, 94, 0.15);
+        border: 1px solid rgba(34, 197, 94, 0.32);
+        border-radius: 999px;
+        padding: 1px 8px;
+      }
+      .tutorial-choice.is-done {
+        border-color: rgba(34, 197, 94, 0.32);
+      }
+      .merksatz-box {
+        background: linear-gradient(135deg, #eff6ff, #eef2ff);
+        border-left: 4px solid var(--accent);
+        border-radius: 0 14px 14px 0;
+        padding: 13px 15px;
+        margin: 12px 0 18px;
+        color: #1e293b;
+        font-size: 13.5px;
+        line-height: 1.55;
+      }
+      .merksatz-label {
+        display: block;
+        font-size: 11px;
+        font-weight: 800;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        color: var(--accent-dark);
+        margin-bottom: 4px;
+      }
+      .complete-hero {
+        text-align: center;
+        padding: 4px 0 6px;
+      }
+      .complete-badge-circle {
+        width: 52px;
+        height: 52px;
+        border-radius: 50%;
+        background: linear-gradient(135deg, #22c55e, #16a34a);
+        color: #fff;
+        font-size: 26px;
+        font-weight: 700;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 8px 20px rgba(22, 163, 74, 0.3);
+        margin-bottom: 8px;
+      }
+      .complete-hero h3 {
+        margin: 0 0 4px;
+        font-size: 18px;
+        color: var(--text-main);
+      }
+      .complete-hero p {
+        margin: 0;
+        font-size: 13px;
+        color: var(--text-muted);
+      }
+      .complete-actions {
+        display: flex;
+        flex-direction: column;
+        gap: 8px;
+      }
+      .complete-actions .tutorial-btn {
+        width: 100%;
+        padding: 11px 16px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        font-size: 14px;
       }
       .tm-chevron {
         flex-shrink: 0;
@@ -2055,6 +2175,13 @@
         </div>
       </div>
     </div>
+    <!-- KOMPAKTER ZWISCHEN-TIPP UNTER DER TUTORIAL-PILLE (Variante A) -->
+    <button
+      type="button"
+      id="pill-hint-chip"
+      onclick="setTutorialMinimized(false)"
+      title="Tippen, um die vollständige Schritt-Erklärung aufzuklappen"
+    ></button>
 
     <!-- HAUPTMENÜ-DROPDOWN (☰ oben links) -->
     <div class="dropdown-menu" id="app-menu-dropdown">
@@ -3772,7 +3899,7 @@
               }
           if (unnamed)
             return {
-              hint: "Setze mit dem Punkt-Werkzeug (P) auf jede der drei Ecken einen Punkt.",
+              hint: "Setze jetzt mit dem Punkt-Werkzeug auf jede der drei Ecken einen Punkt.",
             };
           return {
             hint: "Die drei Strecken müssen sich in den Ecken treffen (geschlossenes Dreieck).",
@@ -4249,16 +4376,78 @@
       function stepIncircle() {
         const t = T();
         if (!t.I) return false;
+        const found = freshArcsAround(t.I, "I");
+        if (found.fail) {
+          if (t.F && isCompassVisible && Geo.dist(compass, t.I) <= 2)
+            return Tut.fail(
+              "Ziehe den Bleistift-Schenkel genau auf den grünen Berührpunkt F (er rastet dort ein) und drehe den Zirkel einmal ganz herum.",
+            );
+          return found.fail;
+        }
         const res = stepFullCircle(t.I, t.inRadius, "I");
-        if (res !== true) return res;
+        if (res !== true) {
+          if (t.F && res && res.hint && res.hint.includes("Radius"))
+            return Tut.fail(
+              `Der Radius passt noch nicht. Stich in I ein und ziehe den Bleistift-Schenkel genau auf den grünen Punkt F (${Geo.fmt(t.inRadius)}).`,
+            );
+          return res;
+        }
         // Der Kreis muss alle drei Seiten berühren
-        const r = Tut.fresh(Geo.arcsAround(t.I)).find((a) => Math.abs(a.r - t.inRadius) <= Math.max(8, t.inRadius * 0.04)).r;
+        const r = Tut.fresh(Geo.arcsAround(t.I)).find(
+          (a) => Math.abs(a.r - t.inRadius) <= Math.max(8, t.inRadius * 0.04),
+        ).r;
         const tol = Math.max(8, r * 0.04);
         const ok =
           Math.abs(r - pointToLineDistance(t.I, t.A, t.B)) <= tol &&
           Math.abs(r - pointToLineDistance(t.I, t.B, t.C)) <= tol &&
           Math.abs(r - pointToLineDistance(t.I, t.C, t.A)) <= tol;
-        return ok || Tut.fail("Der Kreis muss alle drei Seiten berühren.");
+        if (!ok) return Tut.fail("Der Kreis muss alle drei Seiten berühren.");
+        Tut.unmark("F");
+        return true;
+      }
+
+      // Lot von I auf eine Dreiecksseite mit dem Programm-Werkzeug „Senkrechte“ → T().F
+      function stepToolLot() {
+        const t = T();
+        const I = t.I;
+        if (!I) return false;
+        const fresh = Tut.fresh(Geo.lines());
+        if (!fresh.length)
+          return Tut.fail(
+            "Wähle im Linien-Menü „Senkrechte“, tippe zuerst auf eine Dreiecksseite (z. B. AB), dann auf den Punkt I und bestätige mit ✓.",
+          );
+        let reachHint = false;
+        for (const l of fresh.slice().reverse()) {
+          if (distToLine(I, l) > 3.5) continue;
+          for (const [p, q] of [
+            ["A", "B"],
+            ["B", "C"],
+            ["C", "A"],
+          ]) {
+            const P = t[p],
+              Q = t[q];
+            const side = { x1: P.x, y1: P.y, x2: Q.x, y2: Q.y };
+            if (Math.abs(90 - Geo.angleBetween(l, side)) > 1.2) continue;
+            const F = IG.foot(I, P, Q);
+            if (Geo.distToSegment(F, l) > 4 || Geo.distToSegment(I, l) > 4) {
+              reachHint = true;
+              continue;
+            }
+            t.F = { x: F.x, y: F.y, name: "F" };
+            t.inRadius = Geo.dist(I, F);
+            Tut.mark("F", [F], "green");
+            return Tut.ok(
+              `Berührpunkt F gefunden – Inkreisradius r = ${Geo.fmt(t.inRadius)}`,
+            );
+          }
+        }
+        if (reachHint)
+          return Tut.fail(
+            "Deine Senkrechte ist noch zu kurz – sie muss von I bis an die Dreiecksseite reichen (Schieberegler vor dem ✓ weiter aufziehen).",
+          );
+        return Tut.fail(
+          "Wähle im Linien-Menü „Senkrechte“, tippe zuerst auf eine Dreiecksseite und danach genau auf den Punkt I.",
+        );
       }
 
       // Umkreismittelpunkt aus zwei Mittelsenkrechten
@@ -4361,9 +4550,9 @@
       // (Tut.gdMade) und im aktuellen Schritt entstanden sind (Tut.fresh).
       // =====================================================================
       const GD_HINT_SHOW =
-        "Blende das Geodreieck ein (Button „Geodreieck“ oder Taste D).";
+        "Tippe unten auf „Geodreieck“, um das Geodreieck einzublenden.";
       const GD_HINT_PEN =
-        "Zeichne mit dem Stift (S) an der Kante des Geodreiecks – nicht mit dem Linien-Werkzeug.";
+        "Zeichne mit dem Stift an der Kante des Geodreiecks – nicht mit dem Linien-Werkzeug.";
       // Länge in cm mit Komma, bis zu 2 Nachkommastellen ("3,15")
       function fmtCm2(px) {
         const v = Math.round(Geo.cm(px) * 100) / 100;
@@ -4428,7 +4617,7 @@
           return gd.visible
             ? Tut.fail("Setze den Stift an die lange Kante des Geodreiecks und zeichne eine Strecke.")
             : Tut.fail(GD_HINT_SHOW);
-        return Tut.fail("Setze mit dem Punkt-Werkzeug (P) Punkte an beide Enden der Strecke.");
+        return Tut.fail("Setze jetzt mit dem Punkt-Werkzeug Punkte an beide Enden der Strecke.");
       }
 
       // Dreieck ABC, alle Seiten mit dem Geodreieck gezeichnet
@@ -4442,7 +4631,7 @@
         for (const [p, q] of [["A", "B"], ["B", "C"], ["C", "A"]])
           if (!gdSegmentMade(t[p], t[q]))
             return Tut.fail(
-              `Die Seite ${t[p].name}${t[q].name} ist nicht mit dem Geodreieck gezeichnet. Lösche sie und zeichne sie mit dem Stift (S) an der Kante neu.`,
+              `Die Seite ${t[p].name}${t[q].name} ist nicht mit dem Geodreieck gezeichnet. Lösche sie und zeichne sie mit dem Stift an der Kante neu.`,
             );
         return true;
       }
@@ -4662,7 +4851,7 @@
                 const p = Geo.pointAt(S, 25);
                 if (!p)
                   return Tut.fail(
-                    "Setze mit dem Punkt-Werkzeug (P) einen Punkt auf den Scheitelpunkt.",
+                    "Setze jetzt mit dem Punkt-Werkzeug einen Punkt auf den Scheitelpunkt.",
                   );
                 Tut.rename(p, "S");
                 // Geodreieck: der Nullpunkt rastet auf dem Punkt ein → Punkt nehmen
@@ -4770,7 +4959,7 @@
       }
       function stepTwoPoints(n1, n2, minCm, maxCm) {
         const pts = Tut.fresh(Geo.points());
-        if (!pts.length) return Tut.fail("Setze mit dem Punkt-Werkzeug (P) zwei Punkte.");
+        if (!pts.length) return Tut.fail("Setze mit dem Punkt-Werkzeug zwei Punkte.");
         if (pts.length < 2) return Tut.fail("Setze noch einen zweiten Punkt.");
         const A = pts[0],
           B = pts[pts.length - 1];
@@ -4787,7 +4976,7 @@
       }
       function stepCompassAt(M, pinned) {
         if (!M) return false;
-        if (!isCompassVisible) return Tut.fail("Tippe unten auf „Zirkel“ (oder Taste Z).");
+        if (!isCompassVisible) return Tut.fail("Tippe unten auf „Zirkel“.");
         if (Geo.dist(compass, M) > 1)
           return Tut.fail(
             `Ziehe den Zirkel an der Nadel (dem Schenkel mit der Spitze), bis die Spitze auf ${M.name} liegt – sie rastet dort ein.`,
@@ -4799,7 +4988,7 @@
         return true;
       }
       function stepCompassRadiusCm(cm) {
-        if (!isCompassVisible) return Tut.fail("Öffne den Zirkel (Taste Z).");
+        if (!isCompassVisible) return Tut.fail("Tippe unten auf „Zirkel“.");
         const is = compass.radius * PIXEL_TO_CM;
         if (Math.abs(is - cm) > 0.05) {
           if (compass.locked)
@@ -4851,7 +5040,7 @@
         return msg ? Tut.ok(msg) : true;
       }
       function stepGdMoved(cm) {
-        if (!gd.visible) return Tut.fail("Tippe unten auf „Geodreieck“ (oder Taste D).");
+        if (!gd.visible) return Tut.fail("Tippe unten auf „Geodreieck“.");
         const s = stepMemo("pos", () => ({ x: gd.x, y: gd.y }));
         const d = Geo.dist(gd, s);
         if (d < cmToPx(cm))
@@ -4861,7 +5050,7 @@
         return Tut.ok(`um ${fmtCm1(d)} cm verschoben`);
       }
       function stepGdTurned(deg) {
-        if (!gd.visible) return Tut.fail("Tippe unten auf „Geodreieck“ (oder Taste D).");
+        if (!gd.visible) return Tut.fail("Tippe unten auf „Geodreieck“.");
         const s = stepMemo("rot", () => gd.rot);
         const d = Math.abs(((((gd.rot - s) % 360) + 540) % 360) - 180);
         if (d < deg)
@@ -4890,7 +5079,7 @@
         const p = Geo.pointAt(s.p1, 8),
           q = Geo.pointAt(s.p2, 8);
         if (!p || !q || p.marker === q.marker)
-          return Tut.fail("Setze mit dem Punkt-Werkzeug (P) an beide Enden der Strecke einen Punkt.");
+          return Tut.fail("Setze jetzt mit dem Punkt-Werkzeug an beide Enden der Strecke einen Punkt.");
         Tut.rename(p, "A");
         Tut.rename(q, "B");
         Object.assign(T(), {
@@ -4995,14 +5184,14 @@
         const lines = Tut.fresh(Geo.lines());
         if (!lines.length)
           return gd.visible
-            ? Tut.fail("Zeichne mit dem Stift (S) an der langen Kante eine Gerade g, mindestens 6 cm lang.")
+            ? Tut.fail("Zeichne mit dem Stift an der langen Kante eine Gerade g, mindestens 6 cm lang.")
             : Tut.fail(GD_HINT_SHOW);
         const made = lines.filter(Tut.gdMade);
         if (!made.length) return Tut.fail(GD_HINT_PEN);
         const g = made.filter((l) => l.len >= cmToPx(5.9)).pop();
         if (!g) return Tut.fail("Die Gerade g ist zu kurz – zeichne sie mindestens 6 cm lang.");
         const pts = Tut.fresh(Geo.points()).filter((p) => distToLine(p, g) > 3);
-        if (!pts.length) return Tut.fail("Setze mit dem Punkt-Werkzeug (P) einen Punkt P neben die Gerade g.");
+        if (!pts.length) return Tut.fail("Setze jetzt mit dem Punkt-Werkzeug einen Punkt P neben die Gerade g.");
         const P = pts[pts.length - 1];
         if (distToLine(P, g) < cmToPx(1.5))
           return Tut.fail("Der Punkt liegt zu nah an g. Setze ihn mindestens 1,5 cm neben die Gerade.");
@@ -5156,6 +5345,198 @@
         const res = stepPointAt(t.F, "F", "F", "Setze mit dem Punkt-Werkzeug einen Punkt auf den grün markierten Fußpunkt.");
         if (res !== true) return res;
         return Tut.ok(`Fußpunkt F – Abstand von P zu g: ${fmtCm2(Geo.dist(t.P, t.F))} cm`);
+      }
+
+      // =====================================================================
+      // PRÜF-BAUSTEINE für DREIECK KONSTRUIEREN (SSS, SWS, WSW)
+      // =====================================================================
+      function stepSssArcA(cmB, cmA) {
+        const t = T();
+        if (!t.A || !t.B) return false;
+        const found = freshArcsAround(t.A, "A");
+        if (found.fail) return found.fail;
+        const R = cmToPx(cmB);
+        const fit = found.arcs.filter((a) => Math.abs(a.r - R) <= 2.5);
+        if (!fit.length) {
+          const last = found.arcs[found.arcs.length - 1];
+          if (Math.abs(last.r - cmToPx(cmA)) <= 2.5)
+            return Tut.fail(
+              `Du hast ${String(cmA).replace(".", ",")} cm eingestellt – um A brauchst du zuerst Seite b = ${String(cmB).replace(".", ",")} cm (${String(cmA).replace(".", ",")} cm kommt danach um B).`,
+            );
+          return Tut.fail(
+            `Dein Bogen um A hat den Radius ${fmtCm1(last.r)} cm – stelle genau b = ${String(cmB).replace(".", ",")} cm ein.`,
+          );
+        }
+        const cand = Geo.circleIntersections(t.A, fit[fit.length - 1].r, t.B, cmToPx(cmA));
+        if (!cand.some((c) => Geo.anyArcContains(fit, c, 8)))
+          return Tut.fail(
+            "Ziehe den Bogen um A weiter nach oben (oder unten) Richtung Mitte über AB – dort schneiden sich später beide Bögen.",
+          );
+        t.sssRA = fit[fit.length - 1].r;
+        return Tut.ok(`Bogen um A mit b = ${String(cmB).replace(".", ",")} cm`);
+      }
+
+      function stepSssArcB(cmA) {
+        const t = T();
+        if (!t.A || !t.B || !t.sssRA) return false;
+        const found = freshArcsAround(t.B, "B");
+        if (found.fail) return found.fail;
+        const R = cmToPx(cmA);
+        const fit = found.arcs.filter((a) => Math.abs(a.r - R) <= 2.5);
+        if (!fit.length) {
+          const last = found.arcs[found.arcs.length - 1];
+          if (compass.locked && Math.abs(last.r - t.sssRA) <= 2.5)
+            return Tut.fail(
+              `Löse zuerst die Radius-Sperre und stelle den Zirkel für B auf a = ${String(cmA).replace(".", ",")} cm ein.`,
+            );
+          return Tut.fail(
+            `Dein Bogen um B hat den Radius ${fmtCm1(last.r)} cm – stelle genau a = ${String(cmA).replace(".", ",")} cm ein.`,
+          );
+        }
+        const rB = fit[fit.length - 1].r;
+        const arcsA = Geo.arcsAround(t.A, 4).filter((a) => Geo.sameRadius(a.r, t.sssRA));
+        const cand = Geo.circleIntersections(t.A, t.sssRA, t.B, rB);
+        const hits = cand.filter(
+          (c) => Geo.anyArcContains(arcsA, c, 8) && Geo.anyArcContains(fit, c, 8),
+        );
+        if (!hits.length) {
+          if (cand.some((c) => Geo.anyArcContains(fit, c, 8)))
+            return Tut.fail(
+              "Der erste Bogen um A reicht an dieser Seite noch nicht bis zum Schnittpunkt – zeichne um B auf der anderen Seite von AB oder verlängere den Bogen.",
+            );
+          return Tut.fail(
+            "Drehe den Zirkel um B weiter, bis dein Bogen den ersten Kreisbogen kreuzt.",
+          );
+        }
+        // Bei zwei Schnittpunkten (Vollkreise) den oberen wählen
+        hits.sort((p, q) => p.y - q.y);
+        t.C_target = hits[0];
+        Tut.mark("C", [hits[0]], "green");
+        return Tut.ok("Schnittpunkt für Ecke C gefunden!");
+      }
+
+      function stepGdRayLength(S, W, cm) {
+        if (!S || !W) return false;
+        const fresh = Tut.fresh(Geo.lines());
+        if (!fresh.length) return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
+        const made = fresh.filter(Tut.gdMade);
+        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        let lenWrong = null,
+          dirWrong = false;
+        for (const l of made.slice().reverse()) {
+          const [start, end] =
+            Geo.dist(l.p1, S) <= Geo.dist(l.p2, S) ? [l.p1, l.p2] : [l.p2, l.p1];
+          if (Geo.dist(start, S) > 3.5) continue;
+          const forward =
+            (end.x - S.x) * (W.x - S.x) + (end.y - S.y) * (W.y - S.y) > 0;
+          if (!forward || distToLine(W, l) > LINE_EXACT + 0.8) {
+            dirWrong = true;
+            continue;
+          }
+          if (Math.abs(l.len - cmToPx(cm)) > cmToPx(0.06)) {
+            lenWrong = l.len;
+            continue;
+          }
+          T().C_target = { x: end.x, y: end.y };
+          Tut.mark("C", [T().C_target], "green");
+          return Tut.ok(`Seite b = ${fmtCm2(l.len)} cm`);
+        }
+        if (lenWrong !== null)
+          return Tut.fail(
+            `Deine Strecke von ${S.name} aus ist ${fmtCm2(lenWrong)} cm lang – zeichne genau ${String(cm).replace(".", ",")} cm (mit „Zurück“ rückgängig machen).`,
+          );
+        if (dirWrong)
+          return Tut.fail(
+            `Die Linie zeigt noch nicht genau durch ${W.name}. Lege den Nullpunkt auf ${S.name} und drehe das Geodreieck, bis die lange Kante bei ${W.name} einrastet.`,
+          );
+        return Tut.fail(
+          `Setze den Stift genau bei ${S.name} (Nullpunkt 0) an und zeichne entlang der Kante ${String(cm).replace(".", ",")} cm weit in Richtung ${W.name}.`,
+        );
+      }
+
+      function stepGdAnglePointSameSide(V, otherEnd, refPt, deg, name) {
+        if (!V || !otherEnd || !refPt) return false;
+        const pts = Tut.fresh(Geo.points()).filter((p) => Geo.dist(p, V) > cmToPx(1));
+        if (!pts.length)
+          return gd.visible
+            ? Tut.fail(
+                `Nullpunkt auf ${V.name}, lange Kante auf ${V.name}${otherEnd.name}. Setze bei ${deg}° einen Punkt auf derselben Seite von AB wie ${refPt.name}.`,
+              )
+            : Tut.fail(GD_HINT_SHOW);
+        const p = pts[pts.length - 1];
+        const side = (Q) =>
+          (otherEnd.x - V.x) * (Q.y - V.y) - (otherEnd.y - V.y) * (Q.x - V.x);
+        if (side(p) * side(refPt) <= 0)
+          return Tut.fail(
+            `Dein Punkt liegt auf der anderen Seite von AB als ${refPt.name}! Drehe das Geodreieck um 180°, damit beide Winkel auf derselben Seite liegen.`,
+          );
+        const ang = angleAt(V, otherEnd, p);
+        if (deg !== 90 && Math.abs(ang - (180 - deg)) <= 4.5)
+          return Tut.fail(
+            `Achtung Skala: Dein Punkt liegt bei ${fmtDeg0(ang)} statt ${deg}°! Lies an der Skala ab, die an der Strecke ${V.name}${otherEnd.name} mit 0° beginnt.`,
+          );
+        return stepGdAnglePoint(V, otherEnd, deg, name);
+      }
+
+      function stepGdRayFrom(V, W, minCm) {
+        if (!V || !W) return false;
+        const fresh = Tut.fresh(Geo.lines());
+        if (!fresh.length) return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
+        const made = fresh.filter(Tut.gdMade);
+        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        let shortLen = null;
+        for (const l of made.slice().reverse()) {
+          const [start, end] =
+            Geo.dist(l.p1, V) <= Geo.dist(l.p2, V) ? [l.p1, l.p2] : [l.p2, l.p1];
+          if (Geo.dist(start, V) > 4) continue;
+          const forward =
+            (end.x - V.x) * (W.x - V.x) + (end.y - V.y) * (W.y - V.y) > 0;
+          if (!forward || distToLine(W, l) > LINE_EXACT + 0.8) continue;
+          if (Geo.dist(V, end) < cmToPx(minCm)) {
+            shortLen = Geo.dist(V, end);
+            continue;
+          }
+          return { ok: true, line: l };
+        }
+        if (shortLen !== null)
+          return Tut.fail(
+            `Dein Schenkel (${fmtCm1(shortLen)} cm) ist noch etwas kurz – ziehe ihn von ${V.name} über ${W.name} hinaus mindestens ${String(minCm).replace(".", ",")} cm lang, damit er den zweiten Schenkel sicher schneidet.`,
+          );
+        return Tut.fail(
+          `Lege die lange Kante durch ${V.name} und ${W.name} (rastet ein) und zeichne mit dem Stift von ${V.name} über ${W.name} hinaus.`,
+        );
+      }
+
+      function stepGdSecondRayHit(V, W, ray1) {
+        if (!V || !W || !ray1) return false;
+        const fresh = Tut.fresh(Geo.lines());
+        if (!fresh.length) return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
+        const made = fresh.filter(Tut.gdMade);
+        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        for (const l of made.slice().reverse()) {
+          const [start, end] =
+            Geo.dist(l.p1, V) <= Geo.dist(l.p2, V) ? [l.p1, l.p2] : [l.p2, l.p1];
+          if (Geo.dist(start, V) > 4) continue;
+          const forward =
+            (end.x - V.x) * (W.x - V.x) + (end.y - V.y) * (W.y - V.y) > 0;
+          if (!forward || distToLine(W, l) > LINE_EXACT + 0.8) continue;
+          const C = Geo.lineIntersection(ray1, l);
+          if (!C) continue;
+          if (Geo.distToSegment(C, l) > 4)
+            return Tut.fail(
+              `Ziehe den Schenkel von ${V.name} über ${W.name} hinaus noch weiter durch, bis er den ersten Schenkel schneidet.`,
+            );
+          if (Geo.distToSegment(C, ray1) > 4)
+            return Tut.fail(
+              "Der erste Schenkel war etwas zu kurz – verlängere den ersten Schenkel von A aus bis zum Schnittpunkt.",
+            );
+          T().C_target = C;
+          Tut.mark("C", [C], "green");
+          return Tut.ok("Beide Schenkel schneiden sich in Ecke C!");
+        }
+        return Tut.fail(
+          `Lege die lange Kante durch ${V.name} und ${W.name} (rastet ein) und zeichne von ${V.name} aus, bis du den ersten Schenkel kreuzt.`,
+        );
       }
 
       // =====================================================================
@@ -5604,18 +5985,18 @@
         ];
       })();
 
-      // ---------- Bilder: Winkelhalbierende ----------
+      // ---------- Bilder: Winkelhalbierende (Schulbuch-Methode ohne Hilfsstrecke P₁P₂) ----------
       const ILL_WH = (() => {
-        const S = IG.P(30, 45), E1 = IG.P(215, 45), E2 = IG.dir(S, 45, 165);
-        const r1 = 75, P1 = IG.dir(S, 0, r1), P2 = IG.dir(S, 45, r1);
-        const r2 = 45, X = IG.inter(P1, r2, P2, r2), Xf = IG.far(X, S);
-        const legs = (g) => {
-          g.seg(S, E1);
-          g.seg(S, E2);
+        const S = IG.P(30, 55), E1 = IG.P(215, 55), E2 = IG.dir(S, 46, 175);
+        const r1 = 80, P1 = IG.dir(S, 0, r1), P2 = IG.dir(S, 46, r1);
+        const r2 = 52, Xf = IG.far(IG.inter(P1, r2, P2, r2), S);
+        const legs = (g, s = "base") => {
+          g.seg(S, E1, s);
+          g.seg(S, E2, s);
         };
         const names = (g, color = "#2E7D32") => {
-          g.label(P1, "P₁", "ol", color);
-          g.label(P2, "P₂", "l", color);
+          g.label(P1, "P₁", "o", color);
+          g.label(P2, "P₂", "ul", color);
         };
         return [
           illu((g) => {
@@ -5633,32 +6014,30 @@
           illu((g) => {
             g.mark(P1);
             g.mark(P2);
-            legs(g);
+            legs(g, "faint");
             g.arcThrough(S, r1, [P1, P2], 12, "old");
-            g.seg(P1, P2, "new");
+            g.arcThrough(P1, r2, [Xf], 22, "new");
             g.pt(S, "S", "ul");
             names(g);
           }),
           illu((g) => {
+            g.mark(Xf, "orange");
             g.mark(P1);
             g.mark(P2);
-            X.forEach((p) => g.mark(p, "purple"));
-            legs(g);
+            legs(g, "faint");
             g.arcThrough(S, r1, [P1, P2], 12, "faint");
-            g.seg(P1, P2, "faint");
-            g.arcThrough(P1, r2, X, 14, "new");
-            g.arcThrough(P2, r2, X, 14, "new");
+            g.arcThrough(P1, r2, [Xf], 22, "old");
+            g.arcThrough(P2, r2, [Xf], 22, "new");
             g.pt(S, "S", "ul");
             names(g);
           }),
           illu((g) => {
-            X.forEach((p) => g.mark(p, "purple"));
+            g.mark(Xf, "orange");
             legs(g);
             g.arcThrough(S, r1, [P1, P2], 12, "faint");
-            g.seg(P1, P2, "faint");
-            g.arcThrough(P1, r2, X, 14, "faint");
-            g.arcThrough(P2, r2, X, 14, "faint");
-            g.line(S, Xf, 0, 45, "new");
+            g.arcThrough(P1, r2, [Xf], 22, "faint");
+            g.arcThrough(P2, r2, [Xf], 22, "faint");
+            g.line(S, Xf, 0, 50, "new");
             g.pt(S, "S", "ul");
           }),
         ];
@@ -5825,6 +6204,7 @@
         const { A, B, C } = ILL_TRI;
         const bA = illuBisector(A, B, C),
           bB = illuBisector(B, A, C);
+        const F = IG.foot(ILL_I, A, B);
         return [
           ILL_TRIANGLE,
           illu((g) => {
@@ -5855,6 +6235,18 @@
             illuTriPoints(g);
             g.pt(ILL_I, "I", "or");
           }),
+          illu((g) => {
+            g.mark(F, "green");
+            g.tri(A, B, C, "faint");
+            g.seg(A, B);
+            g.seg(bA[0], bA[1], "faint");
+            g.seg(bB[0], bB[1], "faint");
+            g.line(ILL_I, F, 14, 14, "new");
+            g.right(F, B, ILL_I, 8, "new");
+            illuTriPoints(g);
+            g.pt(ILL_I, "I", "or");
+            g.label(F, "F", "ur", "#2E7D32");
+          }),
           illu(illuIncircle),
         ];
       })();
@@ -5868,6 +6260,8 @@
         const XB = IG.far(IG.inter(P3, rB2, P4, rB2), B);
         const bA = illuBisector(A, B, C),
           bB = illuBisector(B, A, C);
+        const F = IG.foot(ILL_I, A, B),
+          h = 110;
         const namesA = (g) => {
           g.label(P1, "P₁", "u");
           g.label(P2, "P₂", "l");
@@ -5963,6 +6357,18 @@
             g.seg(bB[0], bB[1], "faint");
             illuTriPoints(g);
             g.pt(ILL_I, "I", "or");
+          }),
+          illu((g) => {
+            g.gd(F, IG.gdRot(F, ILL_I, B), h);
+            g.mark(F, "green");
+            g.tri(A, B, C);
+            g.seg(bA[0], bA[1], "faint");
+            g.seg(bB[0], bB[1], "faint");
+            g.seg(ILL_I, F, "new");
+            g.right(F, B, ILL_I, 8, "new");
+            illuTriPoints(g);
+            g.pt(ILL_I, "I", "or");
+            g.label(F, "F", "ur", "#2E7D32");
           }),
           illu(illuIncircle),
         ];
@@ -6473,6 +6879,188 @@
         };
       })();
 
+      // ---------- Bilder: Dreieck konstruieren (SSS, SWS, WSW) ----------
+      // Maßstab exakt abgestimmt auf g.gd(..., h): dort ist 1 cm = h / 8!
+      const ILL_DK = (() => {
+        const h = 112, cm = h / 8; // 1 cm = 14 Einheiten
+        const A = IG.P(45, 160), B = IG.P(45 + 6 * cm, 160); // c = 6 cm
+        const baseC = (g, s = "base", txt = "c = 6 cm") => {
+          g.seg(A, B, s);
+          if (txt) g.text(IG.P((A.x + B.x) / 2, A.y + 17), txt, s === "new" ? "#1565C0" : "#555");
+        };
+        const ptsAB = (g, s = "base") => {
+          g.pt(A, "A", "ul", s);
+          g.pt(B, "B", "ur", s);
+        };
+        const step1 = illu((g) => {
+          g.gd(IG.P((A.x + B.x) / 2, A.y), 0, h, [0.85, 0.85, 0.4]);
+          baseC(g, "new", "c = 6 cm");
+        });
+        const step2 = illu((g) => {
+          baseC(g, "base", "c = 6 cm");
+          ptsAB(g);
+        });
+
+        // --- SSS: c = 6 cm, b = 4 cm (um A), a = 5 cm (um B) ---
+        const rB_side = 4 * cm, rA_side = 5 * cm;
+        const C_sss = IG.inter(A, rB_side, B, rA_side).sort((p, q) => p.y - q.y)[0];
+        const sss = [
+          step1,
+          step2,
+          illu((g) => {
+            baseC(g);
+            g.arcThrough(A, rB_side, [C_sss], 24, "new");
+            g.compass(A, rB_side, IG.ang(A, C_sss) + 12, { pin: true, hl: "handle" });
+            ptsAB(g);
+            g.text(IG.P(A.x + 16, A.y - 26), "b = 4 cm", "#1565C0", "start");
+          }),
+          illu((g) => {
+            g.mark(C_sss, "green");
+            baseC(g);
+            g.arcThrough(A, rB_side, [C_sss], 24, "old");
+            g.arcThrough(B, rA_side, [C_sss], 22, "new");
+            g.compass(B, rA_side, IG.ang(B, C_sss) - 10, { pin: true, hl: "handle" });
+            ptsAB(g);
+            g.text(IG.P(B.x - 14, B.y - 26), "a = 5 cm", "#1565C0", "end");
+          }),
+          illu((g) => {
+            g.mark(C_sss, "green");
+            baseC(g);
+            g.arcThrough(A, rB_side, [C_sss], 24, "faint");
+            g.arcThrough(B, rA_side, [C_sss], 22, "faint");
+            ptsAB(g);
+            g.pt(C_sss, "C", "o");
+          }),
+          illu((g) => {
+            g.gd(A, IG.gdRot(A, C_sss, B), h, [0.25, 0.65, 0.35]);
+            baseC(g);
+            g.arcThrough(A, rB_side, [C_sss], 22, "faint");
+            g.arcThrough(B, rA_side, [C_sss], 20, "faint");
+            g.seg(A, C_sss, "new");
+            g.text(IG.P((A.x + C_sss.x) / 2 - 14, (A.y + C_sss.y) / 2), "b = 4 cm", "#1565C0", "end");
+            ptsAB(g);
+            g.pt(C_sss, "C", "o");
+          }),
+          illu((g) => {
+            baseC(g);
+            g.arcThrough(A, rB_side, [C_sss], 20, "faint");
+            g.arcThrough(B, rA_side, [C_sss], 18, "faint");
+            g.seg(A, C_sss);
+            g.seg(B, C_sss, "new");
+            g.text(IG.P((A.x + C_sss.x) / 2 - 12, (A.y + C_sss.y) / 2), "b = 4 cm", "#555", "end");
+            g.text(IG.P((B.x + C_sss.x) / 2 + 12, (B.y + C_sss.y) / 2), "a = 5 cm", "#1565C0", "start");
+            ptsAB(g);
+            g.pt(C_sss, "C", "o");
+          }),
+        ];
+
+        // --- SWS: c = 6 cm, α = 50° (bei A), b = 4,5 cm ---
+        const W_sws = IG.dir(A, -50, h * 0.62);
+        const C_sws = IG.dir(A, -50, 4.5 * cm);
+        const sws = [
+          step1,
+          step2,
+          illu((g) => {
+            g.gd(A, 0, h, [0.22, 0.85, 0.82]);
+            g.mark(W_sws, "green");
+            baseC(g);
+            g.angleArc(A, B, W_sws, 28, "green");
+            g.text(IG.dir(A, -24, 43), "50°", "#2E7D32", "start");
+            ptsAB(g);
+            g.pt(W_sws, "W", "ol");
+          }),
+          illu((g) => {
+            g.gd(A, IG.gdRot(A, W_sws, B), h, [0.2, 0.72, 0.35]);
+            g.mark(C_sws, "green");
+            baseC(g);
+            g.seg(A, C_sws, "new");
+            g.text(IG.P((A.x + C_sws.x) / 2 - 12, (A.y + C_sws.y) / 2 - 4), "b = 4,5 cm", "#1565C0", "end");
+            ptsAB(g);
+            g.pt(W_sws, "W", "r", "faint");
+          }),
+          illu((g) => {
+            g.mark(C_sws, "green");
+            baseC(g);
+            g.angleArc(A, B, C_sws, 26, "green");
+            g.text(IG.dir(A, -24, 40), "50°", "#2E7D32", "start");
+            g.seg(A, C_sws);
+            ptsAB(g);
+            g.pt(C_sws, "C", "o");
+          }),
+          illu((g) => {
+            baseC(g);
+            g.angleArc(A, B, C_sws, 26, "green");
+            g.text(IG.dir(A, -24, 40), "50°", "#2E7D32", "start");
+            g.seg(A, C_sws);
+            g.seg(B, C_sws, "new");
+            g.text(IG.P((A.x + C_sws.x) / 2 - 12, (A.y + C_sws.y) / 2), "b = 4,5 cm", "#555", "end");
+            ptsAB(g);
+            g.pt(C_sws, "C", "o");
+          }),
+        ];
+
+        // --- WSW: c = 6 cm, α = 45° (bei A), β = 60° (bei B) ---
+        const W1_wsw = IG.dir(A, -45, h * 0.62);
+        const W2_wsw = IG.dir(B, -120, h * 0.62); // 60° von BA nach oben
+        const C_wsw = IG.hit(A, W1_wsw, B, W2_wsw);
+        const rayA_end = IG.along(A, C_wsw, Geo.dist(A, C_wsw) + 16);
+        const rayB_end = IG.along(B, C_wsw, Geo.dist(B, C_wsw) + 16);
+        const wsw = [
+          step1,
+          step2,
+          illu((g) => {
+            g.gd(A, 0, h, [0.22, 0.85, 0.82]);
+            g.mark(W1_wsw, "green");
+            baseC(g);
+            g.angleArc(A, B, W1_wsw, 28, "green");
+            g.text(IG.dir(A, -22, 43), "45°", "#2E7D32", "start");
+            ptsAB(g);
+            g.pt(W1_wsw, "W₁", "ol");
+          }),
+          illu((g) => {
+            g.gd(A, IG.gdRot(A, W1_wsw, B), h, [0.2, 0.82, 0.35]);
+            baseC(g);
+            g.seg(A, rayA_end, "new");
+            ptsAB(g);
+            g.pt(W1_wsw, "W₁", "ol");
+          }),
+          illu((g) => {
+            g.gd(B, 0, h, [0.85, 0.22, 0.82]);
+            g.mark(W2_wsw, "green");
+            baseC(g);
+            g.seg(A, rayA_end, "faint");
+            g.angleArc(B, A, W2_wsw, 28, "green");
+            g.text(IG.dir(B, -150, 42), "60°", "#2E7D32", "end");
+            ptsAB(g);
+            g.pt(W2_wsw, "W₂", "or");
+          }),
+          illu((g) => {
+            g.gd(B, IG.gdRot(B, W2_wsw, A), h, [0.82, 0.2, 0.35]);
+            g.mark(C_wsw, "green");
+            baseC(g);
+            g.seg(A, rayA_end);
+            g.seg(B, rayB_end, "new");
+            ptsAB(g);
+            g.pt(W2_wsw, "W₂", "r", "faint");
+          }),
+          illu((g) => {
+            g.mark(C_wsw, "green");
+            g.seg(C_wsw, rayA_end, "faint");
+            g.seg(C_wsw, rayB_end, "faint");
+            g.tri(A, B, C_wsw);
+            g.angleArc(A, B, C_wsw, 24, "green");
+            g.angleArc(B, A, C_wsw, 24, "green");
+            g.text(IG.dir(A, -21, 37), "45°", "#2E7D32", "start");
+            g.text(IG.dir(B, -150, 37), "60°", "#2E7D32", "end");
+            g.text(IG.P((A.x + B.x) / 2, A.y + 17), "c = 6 cm", "#555");
+            ptsAB(g);
+            g.pt(C_wsw, "C", "o");
+          }),
+        ];
+
+        return { sss, sws, wsw };
+      })();
+
       // Kleine Knopf-Symbole für die Anleitungstexte (wie in der App)
       const UI_ICO = {
         pin: '<span class="ui-ico" title="Einstechen"><svg viewBox="0 0 24 24"><path d="M16 9V4h1a1 1 0 0 0 0-2H7a1 1 0 0 0 0 2h1v5a3 3 0 0 1-3 3v2h5.97v7l1 1 1-1v-7H19v-2a3 3 0 0 1-3-3z"/></svg></span>',
@@ -6480,6 +7068,11 @@
         flip: '<span class="ui-ico" title="Spiegeln"><svg viewBox="0 0 24 24"><path d="M6.99 11L3 15l3.99 4v-3H14v-2H6.99v-3zM21 9l-3.99-4v3H10v2h7.01v3L21 9z"/></svg></span>',
         move: '<span class="ui-ico blue" title="Verschieben">✥</span>',
         rotate: '<span class="ui-ico blue" title="Drehen">↻</span>',
+        point: '<span class="ui-ico tool" title="Punkt-Werkzeug"><svg viewBox="0 0 24 24"><path d="M6 6L18 18M18 6L6 18" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/></svg></span>',
+        pen: '<span class="ui-ico tool" title="Stift am Geodreieck"><svg viewBox="0 0 24 24"><path d="M3 21l1.2-4.6L16.6 4a2 2 0 0 1 2.8 0l.6.6a2 2 0 0 1 0 2.8L7.6 19.8 3 21z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg></span>',
+        compass: '<span class="ui-ico tool" title="Zirkel"><svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 0-2 2c0 .74.4 1.38 1 1.72V7h2V5.72c.6-.34 1-.98 1-1.72a2 2 0 0 0-2-2zm-1 7L7 22h2l1.5-5h3l1.5 5h2L13 9h-2zm1 3.5L13.5 17h-3L12 12.5z"/></svg></span>',
+        gd: '<span class="ui-ico tool" title="Geodreieck"><svg viewBox="0 0 24 24"><path d="M2 19 L12 6 L22 19 Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg></span>',
+        line: '<span class="ui-ico tool" title="Linien-Menü"><svg viewBox="0 0 24 24"><line x1="5" y1="19" x2="19" y2="5" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/><circle cx="5" cy="19" r="2.2"/><circle cx="19" cy="5" r="2.2"/></svg></span>',
       };
 
       // =====================================================================
@@ -6535,11 +7128,12 @@
         // =================== WERKZEUGE KENNENLERNEN ===================
         "zirkel-basics": {
           title: "Zirkel kennenlernen",
+          merksatz:
+            "Alle Punkte auf einer Kreislinie haben denselben Abstand zum Mittelpunkt M – dieser Abstand heißt Radius r. Mit der Radius-Sperre überträgst du gleiche Abstände exakt.",
           steps: [
             {
               title: "Zwei Punkte setzen",
-              description:
-                "Wähle das <strong>Punkt-Werkzeug</strong> (P) und setze zwei Punkte, etwa <strong>4 cm</strong> auseinander. Sie heißen dann <strong>M</strong> und <strong>P</strong>.",
+              description: `Wähle das <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} und setze zwei Punkte, etwa <strong>4 cm</strong> auseinander. Sie heißen dann <strong>M</strong> und <strong>P</strong>.`,
               hint: "Der Abstand darf zwischen 3 und 5,5 cm liegen.",
               illustration: ILL_ZB[0],
               autoTool: "point",
@@ -6547,8 +7141,7 @@
             },
             {
               title: "Zirkel holen und verschieben",
-              description:
-                "Tippe unten auf <strong>Zirkel</strong> (Z). Fasse ihn am <strong>Schenkel mit der Nadelspitze</strong> an und ziehe ihn, bis die Spitze genau auf <strong>M</strong> liegt – sie rastet dort ein.",
+              description: `Tippe unten auf <strong>Zirkel</strong> ${UI_ICO.compass}. Fasse ihn am <strong>Schenkel mit der Nadelspitze</strong> an und ziehe ihn, bis die Spitze genau auf <strong>M</strong> liegt – sie rastet dort ein.`,
               hint: "Am Nadel-Schenkel verschiebst du den ganzen Zirkel. Der Radius bleibt dabei gleich.",
               illustration: ILL_ZB[1],
               autoTool: null,
@@ -6566,7 +7159,7 @@
               title: "Radius einstellen",
               description:
                 "Stelle den Radius auf genau <strong>3 cm</strong>. Dafür gibt es drei Wege: am <strong>Bleistift-Schenkel</strong> ziehen, unten den <strong>Schieberegler</strong> bewegen oder <strong>3</strong> ins Zahlenfeld tippen.",
-              hint: "Der Radius ist der Abstand zwischen Nadel und Bleistift. Er steht unten bei RADIUS.",
+              hint: "Der Radius ist der Abstand zwischen Nadel und Bleistift.",
               illustration: ILL_ZB[3],
               autoTool: null,
               validate: () => stepCompassRadiusCm(3),
@@ -6578,7 +7171,7 @@
               illustration: ILL_ZB[4],
               autoTool: null,
               validate: () => {
-                if (!isCompassVisible) return Tut.fail("Öffne den Zirkel (Taste Z).");
+                if (!isCompassVisible) return Tut.fail("Tippe unten auf „Zirkel“.");
                 if (!compass.locked || !Tut.compassToolTouched())
                   return Tut.fail("Drücke unten auf den Knopf mit dem Schloss.");
                 if (Math.abs(compass.radius * PIXEL_TO_CM - 3) > 0.05)
@@ -6590,7 +7183,7 @@
               title: "Kreisbogen zeichnen",
               description:
                 "Fasse den Zirkel oben am <strong>orangen Griff</strong> an und drehe ihn. Der Bleistift zeichnet einen Bogen um M. Zeichne mindestens einen <strong>Viertelkreis (90°)</strong>.",
-              hint: `Liegt der Griff ungünstig, kannst du den Zirkel mit ${UI_ICO.flip} spiegeln (Taste F).`,
+              hint: `Liegt der Griff ungünstig, kannst du den Zirkel mit ${UI_ICO.flip} spiegeln.`,
               illustration: ILL_ZB[5],
               autoTool: null,
               validate: () => stepCompassArc(T().M, 3, 90),
@@ -6648,10 +7241,12 @@
 
         "gd-basics": {
           title: "Geodreieck kennenlernen",
+          merksatz:
+            "Mit der langen Kante zeichnest und misst du Strecken ab dem Nullpunkt (0). Liegt die Mittellinie (90°) auf einer Geraden, steht die lange Kante exakt senkrecht darauf.",
           steps: [
             {
               title: "Hinlegen und verschieben",
-              description: `Tippe unten auf <strong>Geodreieck</strong> (D). Fasse es am blauen Griff ${UI_ICO.move} in der Mitte an und <strong>verschiebe</strong> es.`,
+              description: `Tippe unten auf <strong>Geodreieck</strong> ${UI_ICO.gd}. Fasse es am blauen Griff ${UI_ICO.move} in der Mitte an und <strong>verschiebe</strong> es.`,
               hint: "Der Nullpunkt (die 0 in der Mitte der langen Kante) rastet an Punkten und Linien ein.",
               illustration: ILL_GB[0],
               autoTool: "select",
@@ -6667,8 +7262,7 @@
             },
             {
               title: "Strecke zeichnen",
-              description:
-                "Wähle den <strong>Stift</strong> (S). Setze ihn an die <strong>lange Kante</strong> und zeichne eine Strecke von genau <strong>5 cm</strong>. Die Anzeige über dem Finger zeigt die Länge.",
+              description: `Wähle den <strong>Stift</strong> ${UI_ICO.pen}. Setze ihn an die <strong>lange Kante</strong> und zeichne eine Strecke von genau <strong>5 cm</strong>. Die Anzeige über dem Finger zeigt die Länge.`,
               hint: "Die Strecke rastet auf Millimeter ein. Zu lang oder zu kurz? Mit „Zurück“ rückgängig machen.",
               illustration: ILL_GB[2],
               autoTool: "pen",
@@ -6676,8 +7270,7 @@
             },
             {
               title: "Endpunkte A und B",
-              description:
-                "Setze mit dem <strong>Punkt-Werkzeug</strong> (P) an beide Enden der Strecke einen Punkt. Sie heißen <strong>A</strong> und <strong>B</strong>.",
+              description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} an beide Enden der Strecke einen Punkt. Sie heißen <strong>A</strong> und <strong>B</strong>.`,
               hint: "Punkte rasten an den Enden ein.",
               illustration: ILL_GB[3],
               autoTool: "point",
@@ -6703,8 +7296,7 @@
             },
             {
               title: "Senkrechte zeichnen",
-              description:
-                "Zeichne mit dem <strong>Stift</strong> an der <strong>langen Kante</strong> eine Linie durch <strong>A</strong>, mindestens <strong>3 cm</strong> lang.",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der <strong>langen Kante</strong> eine Linie durch <strong>A</strong>, mindestens <strong>3 cm</strong> lang.`,
               hint: "Die Linie steht senkrecht (90°) auf AB.",
               illustration: ILL_GB[6],
               autoTool: "pen",
@@ -6719,8 +7311,7 @@
             },
             {
               title: "Winkel antragen",
-              description:
-                "Lege den <strong>Nullpunkt</strong> wieder auf A und die lange Kante auf <strong>AB</strong>. Setze mit dem <strong>Punkt-Werkzeug</strong> auf der gelben <strong>Gradskala</strong> bei <strong>40°</strong> einen Punkt – er heißt <strong>W</strong>.",
+              description: `Lege den <strong>Nullpunkt</strong> wieder auf A und die lange Kante auf <strong>AB</strong>. Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} auf der gelben <strong>Gradskala</strong> bei <strong>40°</strong> einen Punkt – er heißt <strong>W</strong>.`,
               hint: "Lies an der Skala ab, die an der Strecke AB mit 0° beginnt. Tippst du in die Nähe von 40°, rastet der Punkt genau dort ein.",
               illustration: ILL_GB[7],
               autoTool: "point",
@@ -6729,8 +7320,7 @@
             },
             {
               title: "Zwei Punkte verbinden",
-              description:
-                "Verbinde <strong>A</strong> und <strong>W</strong>: Schiebe das Geodreieck so, dass die <strong>lange Kante über beiden Punkten</strong> liegt – es rastet ein. Zeichne dann mit dem <strong>Stift</strong> von A über W hinaus.",
+              description: `Verbinde <strong>A</strong> und <strong>W</strong>: Schiebe das Geodreieck so, dass die <strong>lange Kante über beiden Punkten</strong> liegt – es rastet ein. Zeichne dann mit dem <strong>Stift</strong> ${UI_ICO.pen} von A über W hinaus.`,
               hint: "🎉 Jetzt kennst du alle Handgriffe für die Konstruktionen!",
               illustration: ILL_GB[8],
               autoTool: "pen",
@@ -6745,11 +7335,12 @@
 
         mittelsenkrechte: {
           title: "Mittelsenkrechte mit dem Zirkel",
+          merksatz:
+            "Die Mittelsenkrechte einer Strecke AB steht senkrecht auf AB und geht durch ihren Mittelpunkt M. Jeder Punkt auf der Mittelsenkrechten ist von A und B gleich weit entfernt.",
           steps: [
             {
               title: "Zeichne eine Strecke AB",
-              description:
-                "Zeichne mit dem <strong>Stift</strong> (S) an der Kante des Geodreiecks eine Strecke. Setze dann mit dem <strong>Punkt-Werkzeug</strong> (P) die Punkte <strong>A</strong> und <strong>B</strong> an beide Enden.",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der Kante des Geodreiecks eine Strecke. Setze dann mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} die Punkte <strong>A</strong> und <strong>B</strong> an beide Enden.`,
               hint: "Du brauchst genau eine Linie und zwei Punkte an den Enden.",
               illustration: ILL_MS[0],
               autoTool: "pen",
@@ -6768,17 +7359,16 @@
                 }
                 return Tut.fail(
                   Geo.lines().length
-                    ? "Setze mit dem Punkt-Werkzeug (P) Punkte an beide Enden der Strecke."
-                    : "Zeichne mit dem Stift (S) am Geodreieck eine Strecke.",
+                    ? "Setze jetzt mit dem Punkt-Werkzeug Punkte an beide Enden der Strecke."
+                    : "Zeichne mit dem Stift am Geodreieck eine Strecke.",
                 );
               },
             },
             {
               title: "Zirkel einstellen",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Aktiviere den <strong>Zirkel</strong> (Z). Stelle den Radius so ein, dass er <strong>größer als die Hälfte</strong> der Strecke AB ist.",
-              hint: "Ziehe am Bleistift-Schenkel des Zirkels oder benutze den Schieberegler. Der Radius muss größer als die halbe Strecke sein!",
+              description: `Aktiviere den <strong>Zirkel</strong> ${UI_ICO.compass}. Stelle den Radius so ein, dass er <strong>größer als die Hälfte</strong> der Strecke AB ist.`,
+              hint: `Tipp: Sperre den Radius anschließend mit ${UI_ICO.lock}, damit er für beide Bögen gleich bleibt!`,
               illustration: ILL_MS[1],
               autoTool: null,
               validate: () => stepCompassRadius(T().A, T().B),
@@ -6788,7 +7378,7 @@
               helper: true, // Linien/Bögen hellgrau
               description:
                 "Stich in Punkt <strong>A</strong> ein und zeichne einen Kreisbogen. Er muss <strong>oberhalb und unterhalb</strong> der Strecke AB verlaufen.",
-              hint: "Zeichne so lange, bis der Bogen die Bereiche abdeckt, wo später die Schnittpunkte sein werden.",
+              hint: "Zeichne so lange, bis der Bogen die Bereiche abdeckt, wo später die Schnittpunkte liegen.",
               illustration: ILL_MS[2],
               autoTool: null,
               validate: () => stepBisectorArcFirst(T().A, T().B, "AB"),
@@ -6805,8 +7395,7 @@
             },
             {
               title: "Schnittpunkte verbinden",
-              description:
-                "Schiebe das Geodreieck so, dass die <strong>lange Kante über beiden grünen Schnittpunkten</strong> liegt – es rastet genau durch beide ein. Verbinde sie mit dem <strong>Stift</strong> (S).",
+              description: `Schiebe das Geodreieck so, dass die <strong>lange Kante über beiden grünen Schnittpunkten</strong> liegt – es rastet genau durch beide ein. Verbinde sie mit dem <strong>Stift</strong> ${UI_ICO.pen}.`,
               hint: "Die grünen Punkte zeigen die Schnittpunkte an.",
               illustration: ILL_MS[4],
               autoTool: "pen",
@@ -6814,9 +7403,8 @@
             },
             {
               title: "Mittelpunkt M markieren",
-              description:
-                "Wähle das <strong>Punkt-Werkzeug</strong> (P). Setze einen Punkt dort, wo die Mittelsenkrechte die Strecke AB schneidet.",
-              hint: "Das ist der Mittelpunkt der Strecke!",
+              description: `Wähle das <strong>Punkt-Werkzeug</strong> ${UI_ICO.point}. Setze einen Punkt dort, wo die Mittelsenkrechte die Strecke AB schneidet.`,
+              hint: "🎉 Das ist der Mittelpunkt M der Strecke AB!",
               illustration: ILL_MS[5],
               autoTool: "point",
               validate: () => {
@@ -6835,11 +7423,12 @@
 
         winkelhalbierende: {
           title: "Winkelhalbierende mit dem Zirkel",
+          merksatz:
+            "Die Winkelhalbierende teilt einen Winkel in zwei gleich große Teilwinkel. Jeder Punkt auf der Winkelhalbierenden hat zu beiden Schenkeln denselben Abstand.",
           steps: [
             {
               title: "Zeichne einen Winkel",
-              description:
-                "Zeichne mit dem <strong>Stift</strong> (S) an der Kante des Geodreiecks zwei Strecken, die im selben Punkt beginnen. Setze dann mit dem <strong>Punkt-Werkzeug</strong> (P) den Scheitelpunkt <strong>S</strong>.",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der Kante des Geodreiecks zwei Strecken, die im selben Punkt beginnen. Setze dann mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} den Scheitelpunkt <strong>S</strong>.`,
               hint: "Zeichne zwei Linien vom gleichen Startpunkt aus.",
               illustration: ILL_WH[0],
               autoTool: "pen",
@@ -6848,9 +7437,8 @@
             {
               title: "Kreisbogen um S",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Aktiviere den <strong>Zirkel</strong> (Z). Stich in den Scheitelpunkt <strong>S</strong> und zeichne einen Kreisbogen, der <strong>beide Schenkel</strong> schneidet.",
-              hint: "⚠️ Der Bogen muss BEIDE Linien durchqueren!",
+              description: `Aktiviere den <strong>Zirkel</strong> ${UI_ICO.compass}. Stich in den Scheitelpunkt <strong>S</strong> ein und zeichne einen Kreisbogen, der <strong>beide Schenkel</strong> schneidet.`,
+              hint: "Die beiden Schnittpunkte auf den Schenkeln heißen P₁ und P₂ (grün markiert).",
               illustration: ILL_WH[1],
               autoTool: null,
               validate: () => {
@@ -6864,58 +7452,76 @@
               },
             },
             {
-              title: "Schnittpunkte verbinden",
+              title: "Kreisbogen um P₁",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Verbinde die Schnittpunkte <strong>P₁</strong> und <strong>P₂</strong> mit dem <strong>Stift</strong> am Geodreieck: Schiebe es so, dass die lange Kante über beiden Punkten liegt – es rastet ein.",
-              hint: "Die grünen Punkte zeigen, wo der Bogen die Schenkel schneidet.",
+              description: `Stich beim <strong>ersten grünen Punkt (P₁)</strong> ein und zeichne einen Kreisbogen <strong>ins Innere des Winkels</strong>. Der Radius muss größer als der halbe Abstand zwischen P₁ und P₂ sein.`,
+              hint: `Tipp: Sperre den Radius mit ${UI_ICO.lock} – für den zweiten Bogen brauchst du genau denselben!`,
               illustration: ILL_WH[2],
-              autoTool: "pen",
+              autoTool: null,
               validate: () => {
                 const t = T();
-                if (!t.P1) return false;
-                return Geo.lineThrough(t.P1, t.P2, 12, Tut.fresh(Geo.lines()))
-                  ? true
-                  : Tut.fail("Verbinde die grün markierten Punkte P₁ und P₂ mit einer Linie.");
+                if (!t.P1 || !t.P2) return false;
+                // Egal bei welchem der beiden grünen Punkte begonnen wird:
+                const r1 = checkArcTowardsBisector(t.P1, t.P2, t.S);
+                if (r1.ok) {
+                  Object.assign(t, { whFirst: t.P1, whSecond: t.P2, whR: r1.r });
+                  return true;
+                }
+                const r2 = checkArcTowardsBisector(t.P2, t.P1, t.S);
+                if (r2.ok) {
+                  Object.assign(t, { whFirst: t.P2, whSecond: t.P1, whR: r2.r });
+                  return true;
+                }
+                // Passendsten Hinweis zurückgeben (falls schon um einen Punkt gezeichnet wurde)
+                return Geo.arcsAround(t.P2).some(Tut.isFresh) ? r2 : r1;
               },
             },
             {
-              title: "Mittelsenkrechte von P₁P₂ konstruieren",
+              title: "Kreisbogen um P₂",
               helper: true, // Linien/Bögen hellgrau
               description:
-                "Stich mit dem Zirkel in <strong>P₁</strong> und zeichne einen Kreisbogen. Dann stich in <strong>P₂</strong> und zeichne einen Bogen mit <strong>gleichem Radius</strong>. Die Bögen müssen sich in <strong>zwei Punkten</strong> schneiden!",
-              hint: "⚠️ Radius muss größer als die halbe Strecke P₁P₂ sein! Radius zwischen den Bögen NICHT ändern!",
+                "Stich jetzt beim <strong>anderen grünen Punkt (P₂)</strong> ein und zeichne mit <strong>gleichem Radius</strong> einen zweiten Bogen, sodass er den ersten Bogen schneidet.",
+              hint: "⚠️ Radius NICHT ändern!",
               illustration: ILL_WH[3],
               autoTool: null,
               validate: () => {
                 const t = T();
-                if (!t.P1) return false;
-                const a = checkArcForBisector(t.P1, t.P2);
-                if (!a.ok) return a;
-                const b = checkArcForBisector(t.P2, t.P1, a.r);
-                if (!b.ok) return b;
-                t.X = a.S;
+                if (!t.whSecond || !t.whR) return false;
+                const res = checkArcTowardsBisector(t.whSecond, t.whFirst, t.S, t.whR);
+                if (!res.ok) return res;
+                const first = Geo.arcsAround(t.whFirst).filter((a) => Geo.sameRadius(a.r, t.whR));
+                if (!Geo.anyArcContains(first, res.X, 10))
+                  return Tut.fail(
+                    "Der erste Bogen reicht noch nicht bis zum Schnittpunkt – verlängere ihn kurz.",
+                  );
+                t.X = res.X;
                 Tut.unmark("P12");
-                Tut.mark("X", a.S, "purple");
+                Tut.mark("X", [res.X], "orange");
                 return true;
               },
             },
             {
               title: "Winkelhalbierende zeichnen",
-              description:
-                "Lege die lange Kante an <strong>S</strong> und die <strong>lila markierten Schnittpunkte</strong> (Nullpunkt auf S, drehen – die Kante rastet ein). Zeichne mit dem <strong>Stift</strong> die Winkelhalbierende.",
-              hint: "Die Linie teilt den Winkel genau in der Mitte.",
+              description: `Lege die <strong>lange Kante</strong> durch <strong>S</strong> und den <strong>orangen Schnittpunkt</strong> (Nullpunkt auf S, drehen – die Kante rastet ein). Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} die Winkelhalbierende.`,
+              hint: "🎉 Die Linie teilt den Winkel genau in zwei gleich große Teile!",
               illustration: ILL_WH[4],
               autoTool: "pen",
               validate: () => {
                 const t = T();
                 if (!t.X) return false;
-                const ok = Tut.fresh(Geo.lines()).some((l) =>
+                const cand = Tut.fresh(Geo.lines()).filter((l) =>
                   Geo.isAngleBisector(l, t.S, t.E1, t.E2),
                 );
-                if (!ok)
+                if (!cand.length)
                   return Tut.fail(
-                    "Zeichne eine Linie von S durch die markierten Schnittpunkte der beiden Bögen.",
+                    "Zeichne eine Linie vom Scheitel S durch den orange markierten Schnittpunkt.",
+                  );
+                const exact = cand.find(
+                  (l) => distToLine(t.S, l) <= LINE_EXACT && distToLine(t.X, l) <= LINE_EXACT,
+                );
+                if (!exact)
+                  return Tut.fail(
+                    "Die Linie geht noch nicht genau durch S und den orangen Punkt. Mach sie rückgängig und schiebe die lange Kante über beide Punkte – sie rastet ein.",
                   );
                 Tut.unmark("X");
                 return true;
@@ -6926,12 +7532,13 @@
 
         "umkreis-leicht": {
           title: "Umkreis mit Programm-Werkzeug",
+          merksatz:
+            "Die drei Mittelsenkrechten eines Dreiecks schneiden sich in einem Punkt: dem Umkreismittelpunkt U. Er ist von allen drei Ecken A, B und C gleich weit entfernt.",
           allowHelpers: true, // Linien-, Mittelsenkrechte-Werkzeug usw. erlaubt
           steps: [
             {
               title: "Zeichne ein Dreieck ABC",
-              description:
-                "Zeichne mit dem <strong>Linien-Werkzeug</strong> (L) drei Strecken, die ein Dreieck bilden. Setze dann mit dem <strong>Punkt-Werkzeug</strong> (P) die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.",
+              description: `Zeichne mit dem <strong>Linien-Werkzeug</strong> ${UI_ICO.line} drei Strecken, die ein Dreieck bilden. Setze dann mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.`,
               hint: "Die drei Linien müssen ein geschlossenes Dreieck bilden!",
               illustration: ILL_UL[0],
               autoTool: "line",
@@ -6940,8 +7547,7 @@
             {
               title: "Erste Mittelsenkrechte",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Wähle im <strong>Linien-Menü</strong> das Werkzeug <strong>Mittelsenkrechte</strong> und tippe auf eine Seite des Dreiecks, z. B. <strong>AB</strong>. Bestätige mit ✓.",
+              description: `Wähle im <strong>Linien-Menü</strong> ${UI_ICO.line} das Werkzeug <strong>Mittelsenkrechte</strong> und tippe auf eine Seite des Dreiecks, z. B. <strong>AB</strong>. Bestätige mit ✓.`,
               hint: "Die Mittelsenkrechte steht senkrecht auf der Seite und geht durch deren Mittelpunkt.",
               illustration: ILL_UL[1],
               autoTool: "line-bisector",
@@ -6982,8 +7588,7 @@
             },
             {
               title: "Umkreismittelpunkt U markieren",
-              description:
-                "Setze einen <strong>Punkt</strong> auf den Schnittpunkt der Mittelsenkrechten.",
+              description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} einen Punkt auf den Schnittpunkt der Mittelsenkrechten.`,
               hint: "Der grüne Kreis zeigt den Schnittpunkt!",
               illustration: ILL_UL[3],
               autoTool: "point",
@@ -6991,9 +7596,8 @@
             },
             {
               title: "Umkreis zeichnen",
-              description:
-                "Stich mit dem <strong>Zirkel</strong> in U ein. Stelle den Radius auf einen Eckpunkt ein und zeichne einen <strong>vollständigen Kreis</strong>.",
-              hint: "Der Kreis muss durch ALLE drei Eckpunkte gehen!",
+              description: `Stich mit dem <strong>Zirkel</strong> ${UI_ICO.compass} in U ein. Ziehe den Bleistift-Schenkel auf einen Eckpunkt und zeichne einen <strong>vollständigen Kreis</strong>.`,
+              hint: "🎉 Der Kreis geht durch ALLE drei Eckpunkte!",
               illustration: ILL_UL[4],
               autoTool: null,
               validate: () => stepCircumcircle(),
@@ -7003,11 +7607,12 @@
 
         "umkreis-schwer": {
           title: "Umkreis – Mittelsenkrechten mit dem Zirkel",
+          merksatz:
+            "Die drei Mittelsenkrechten eines Dreiecks schneiden sich im Umkreismittelpunkt U. Der Umkreis um U geht genau durch alle drei Eckpunkte A, B und C.",
           steps: [
             {
               title: "Zeichne ein Dreieck ABC",
-              description:
-                "Zeichne mit dem <strong>Stift</strong> (S) an der Kante des Geodreiecks drei Strecken und setze die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der Kante des Geodreiecks drei Strecken und setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.`,
               hint: "Die drei Linien müssen ein geschlossenes Dreieck bilden!",
               illustration: ILL_US[0],
               autoTool: "pen",
@@ -7016,9 +7621,8 @@
             {
               title: "Zirkel für Seite AB einstellen",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Aktiviere den <strong>Zirkel</strong> (Z). Der Radius muss <strong>größer als die halbe Strecke AB</strong> sein.",
-              hint: "Tipp: Radius auf etwa 60–70 % der Strecke AB einstellen.",
+              description: `Aktiviere den <strong>Zirkel</strong> ${UI_ICO.compass}. Der Radius muss <strong>größer als die halbe Strecke AB</strong> sein.`,
+              hint: `Tipp: Radius auf etwa 60–70 % der Strecke AB einstellen und mit ${UI_ICO.lock} sperren.`,
               illustration: ILL_US[1],
               autoTool: null,
               validate: () => stepCompassRadius(T().A, T().B),
@@ -7046,8 +7650,7 @@
             {
               title: "Mittelsenkrechte von AB zeichnen",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Verbinde die <strong>beiden Schnittpunkte</strong> der Kreisbögen mit dem <strong>Stift</strong> am Geodreieck: Schiebe es so, dass die <strong>lange Kante über beiden grünen Punkten</strong> liegt – es rastet genau durch beide ein.",
+              description: `Verbinde die <strong>beiden Schnittpunkte</strong> der Kreisbögen mit dem <strong>Stift</strong> ${UI_ICO.pen} am Geodreieck: Schiebe es so, dass die <strong>lange Kante über beiden grünen Punkten</strong> liegt – es rastet genau durch beide ein.`,
               hint: "Die grünen Punkte zeigen die Schnittpunkte!",
               illustration: ILL_US[4],
               autoTool: "pen",
@@ -7056,8 +7659,7 @@
             {
               title: "Zirkel für Seite BC einstellen",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Öffne den <strong>Zirkel</strong> wieder und stelle den Radius so ein, dass er <strong>größer als die halbe Strecke BC</strong> ist.",
+              description: `Öffne den <strong>Zirkel</strong> ${UI_ICO.compass} wieder und stelle den Radius so ein, dass er <strong>größer als die halbe Strecke BC</strong> ist.`,
               hint: "Du kannst einen anderen Radius als vorher verwenden.",
               illustration: ILL_US[5],
               autoTool: null,
@@ -7086,8 +7688,7 @@
             {
               title: "Mittelsenkrechte von BC zeichnen",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Verbinde die <strong>Schnittpunkte</strong> der BC-Kreisbögen mit dem <strong>Stift</strong> am Geodreieck – lange Kante über beide grünen Punkte schieben, sie rastet ein.",
+              description: `Verbinde die <strong>Schnittpunkte</strong> der BC-Kreisbögen mit dem <strong>Stift</strong> ${UI_ICO.pen} am Geodreieck – lange Kante über beide grünen Punkte schieben, sie rastet ein.`,
               hint: "Diese Linie schneidet die erste Mittelsenkrechte im Umkreismittelpunkt!",
               illustration: ILL_US[8],
               autoTool: "pen",
@@ -7099,8 +7700,7 @@
             },
             {
               title: "Umkreismittelpunkt U markieren",
-              description:
-                "Setze einen <strong>Punkt</strong> auf den Schnittpunkt der beiden Mittelsenkrechten.",
+              description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} einen Punkt auf den Schnittpunkt der beiden Mittelsenkrechten.`,
               hint: "Der grüne Kreis zeigt den Umkreismittelpunkt U!",
               illustration: ILL_US[9],
               autoTool: "point",
@@ -7108,8 +7708,7 @@
             },
             {
               title: "Umkreis zeichnen",
-              description:
-                "Stich mit dem <strong>Zirkel</strong> in U ein und zeichne einen <strong>vollständigen Kreis</strong> durch einen Eckpunkt.",
+              description: `Stich mit dem <strong>Zirkel</strong> ${UI_ICO.compass} in U ein und zeichne einen <strong>vollständigen Kreis</strong> durch einen Eckpunkt.`,
               hint: "🎉 Der Kreis muss durch ALLE drei Eckpunkte gehen!",
               illustration: ILL_US[10],
               autoTool: null,
@@ -7120,12 +7719,13 @@
 
         "inkreis-leicht": {
           title: "Inkreis mit Programm-Werkzeug",
+          merksatz:
+            "Die drei Winkelhalbierenden eines Dreiecks schneiden sich im Inkreismittelpunkt I. Das Lot von I auf eine Seite liefert den Berührpunkt F und den genauen Inkreisradius r = IF.",
           allowHelpers: true, // Linien-, Winkelhalbierende-Werkzeug usw. erlaubt
           steps: [
             {
               title: "Zeichne ein Dreieck ABC",
-              description:
-                "Zeichne mit dem <strong>Linien-Werkzeug</strong> (L) drei Strecken, die ein Dreieck bilden. Setze dann mit dem <strong>Punkt-Werkzeug</strong> (P) die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.",
+              description: `Zeichne mit dem <strong>Linien-Werkzeug</strong> ${UI_ICO.line} drei Strecken, die ein Dreieck bilden. Setze dann mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.`,
               hint: "Die drei Linien müssen ein geschlossenes Dreieck bilden!",
               illustration: ILL_IL[0],
               autoTool: "line",
@@ -7134,8 +7734,7 @@
             {
               title: "Erste Winkelhalbierende",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Wähle im <strong>Linien-Menü</strong> das Werkzeug <strong>Winkelhalbierende</strong>. Tippe nacheinander auf zwei Seiten, die sich in einer Ecke treffen – z. B. zuerst <strong>AB</strong>, dann <strong>AC</strong>. Bestätige mit ✓.",
+              description: `Wähle im <strong>Linien-Menü</strong> ${UI_ICO.line} das Werkzeug <strong>Winkelhalbierende</strong>. Tippe nacheinander auf zwei Seiten, die sich in einer Ecke treffen – z. B. zuerst <strong>AB</strong>, dann <strong>AC</strong>. Bestätige mit ✓.`,
               hint: "Die Winkelhalbierende teilt den Winkel bei A in zwei gleiche Teile.",
               illustration: ILL_IL[1],
               autoTool: "line-angle-bisector",
@@ -7176,19 +7775,26 @@
             },
             {
               title: "Inkreismittelpunkt I markieren",
-              description:
-                "Setze einen <strong>Punkt</strong> auf den Schnittpunkt der beiden Winkelhalbierenden.",
+              description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} einen Punkt auf den Schnittpunkt der beiden Winkelhalbierenden.`,
               hint: "Der rote Kreis zeigt den Inkreismittelpunkt!",
               illustration: ILL_IL[3],
               autoTool: "point",
               validate: () => stepPointAt(T().I, "I", "I"),
             },
             {
-              title: "Inkreis zeichnen",
-              description:
-                "Stich mit dem <strong>Zirkel</strong> in I ein. Stelle den Radius so ein, dass der Kreis eine Seite <strong>gerade berührt</strong> (nicht schneidet) – dann berührt er alle drei Seiten. Zeichne einen <strong>vollständigen Kreis</strong>.",
-              hint: "🎉 Der Inkreis berührt alle drei Seiten von innen!",
+              title: "Lot von I auf eine Seite",
+              helper: true, // Linien/Bögen hellgrau
+              description: `Um den <strong>genauen Inkreisradius</strong> zu bestimmen (nicht schätzen!), fällst du das Lot: Wähle im <strong>Linien-Menü</strong> ${UI_ICO.line} <strong>Senkrechte</strong>, tippe zuerst auf eine Dreiecksseite (z. B. <strong>AB</strong>), dann auf <strong>I</strong> und bestätige mit ✓.`,
+              hint: "Dort, wo das Lot die Seite trifft, liegt der Berührpunkt F (grün markiert).",
               illustration: ILL_IL[4],
+              autoTool: "line-perpendicular",
+              validate: () => stepToolLot(),
+            },
+            {
+              title: "Inkreis zeichnen",
+              description: `Stich mit dem <strong>Zirkel</strong> ${UI_ICO.compass} in <strong>I</strong> ein, ziehe den Bleistift-Schenkel genau auf den grünen Berührpunkt <strong>F</strong> (er rastet dort ein) und zeichne einen <strong>vollständigen Kreis</strong>.`,
+              hint: "🎉 Der Inkreis berührt alle drei Seiten exakt von innen!",
+              illustration: ILL_IL[5],
               autoTool: null,
               validate: () => stepIncircle(),
             },
@@ -7197,11 +7803,12 @@
 
         "inkreis-schwer": {
           title: "Inkreis – Winkelhalbierende mit dem Zirkel",
+          merksatz:
+            "Die drei Winkelhalbierenden eines Dreiecks schneiden sich im Inkreismittelpunkt I. Erst das Lot von I auf eine Seite liefert den Berührpunkt F für den exakten Inkreisradius!",
           steps: [
             {
               title: "Zeichne ein Dreieck ABC",
-              description:
-                "Zeichne mit dem <strong>Stift</strong> (S) an der Kante des Geodreiecks drei Strecken und setze die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der Kante des Geodreiecks drei Strecken und setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.`,
               hint: "Die drei Linien müssen ein geschlossenes Dreieck bilden!",
               illustration: ILL_IS[0],
               autoTool: "pen",
@@ -7210,8 +7817,7 @@
             {
               title: "Kreisbogen um A",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Stich mit dem <strong>Zirkel</strong> in Punkt <strong>A</strong> ein. Zeichne einen Kreisbogen, der <strong>beide Schenkel</strong> des Winkels bei A schneidet.",
+              description: `Stich mit dem <strong>Zirkel</strong> ${UI_ICO.compass} in Punkt <strong>A</strong> ein. Zeichne einen Kreisbogen, der <strong>beide Schenkel</strong> des Winkels bei A schneidet.`,
               hint: "Der Bogen muss sowohl AB als auch AC schneiden!",
               illustration: ILL_IS[1],
               autoTool: null,
@@ -7222,7 +7828,7 @@
               helper: true, // Linien/Bögen hellgrau
               description:
                 "Stich beim <strong>grünen Marker auf AB</strong> ein und zeichne einen Kreisbogen ins Innere des Dreiecks.",
-              hint: "Der Radius muss groß genug sein, damit sich die Bögen später schneiden.",
+              hint: `Tipp: Sperre den Radius mit ${UI_ICO.lock}, damit er für P₂ gleich bleibt.`,
               illustration: ILL_IS[2],
               autoTool: null,
               validate: () => stepVertexArcFrom("A", 1),
@@ -7240,8 +7846,7 @@
             {
               title: "Winkelhalbierende von A zeichnen",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Verbinde Punkt <strong>A</strong> mit dem <strong>orange markierten Schnittpunkt</strong> der beiden Bögen – mit dem <strong>Stift</strong> am Geodreieck. Die Linie darf auch darüber hinausgehen!",
+              description: `Verbinde Punkt <strong>A</strong> mit dem <strong>orange markierten Schnittpunkt</strong> der beiden Bögen – mit dem <strong>Stift</strong> ${UI_ICO.pen} am Geodreieck. Die Linie darf auch darüber hinausgehen!`,
               hint: "Die Kante des Geodreiecks rastet am Schnittpunkt ein.",
               illustration: ILL_IS[4],
               autoTool: "pen",
@@ -7280,8 +7885,7 @@
             {
               title: "Winkelhalbierende von B zeichnen",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Verbinde Punkt <strong>B</strong> mit dem <strong>orange markierten Schnittpunkt</strong> der Bögen – mit dem <strong>Stift</strong> am Geodreieck.",
+              description: `Verbinde Punkt <strong>B</strong> mit dem <strong>orange markierten Schnittpunkt</strong> der Bögen – mit dem <strong>Stift</strong> ${UI_ICO.pen} am Geodreieck.`,
               hint: "Die Linie teilt den Winkel bei B genau in der Mitte.",
               illustration: ILL_IS[8],
               autoTool: "pen",
@@ -7293,20 +7897,28 @@
             },
             {
               title: "Inkreismittelpunkt I markieren",
-              description:
-                "Setze einen <strong>Punkt</strong> auf den Schnittpunkt der beiden Winkelhalbierenden.",
+              description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} einen Punkt auf den Schnittpunkt der beiden Winkelhalbierenden.`,
               hint: "Der rote Kreis zeigt den Inkreismittelpunkt!",
               illustration: ILL_IS[9],
               autoTool: "point",
               validate: () => stepPointAt(T().I, "I", "I"),
             },
             {
-              title: "Inkreis zeichnen",
-              description:
-                "Stich mit dem <strong>Zirkel</strong> in I ein. Stelle den Radius so ein, dass der Kreis eine Seite <strong>gerade berührt</strong> (nicht schneidet) – dann berührt er alle drei Seiten. Zeichne einen <strong>vollständigen Kreis</strong>.",
-              hint: "🎉 Der Inkreis berührt alle drei Seiten von innen!",
+              title: "Lot von I auf eine Seite",
+              helper: true, // Linien/Bögen hellgrau
+              description: `Damit du den Radius nicht nach Augenmaß schätzt, fällst du das <strong>Lot von I auf eine Seite</strong> (z. B. <strong>AB</strong>): Lege die <strong>Mittellinie (90°)</strong> des Geodreiecks auf die Seite, schiebe es bis die <strong>lange Kante durch I</strong> geht, und zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} bis zur Seite.`,
+              hint: "Der grüne Fußpunkt F zeigt, wo der Inkreis die Seite berührt!",
               illustration: ILL_IS[10],
+              autoTool: "pen",
+              validate: () => stepGdLot(),
+            },
+            {
+              title: "Inkreis zeichnen",
+              description: `Öffne den <strong>Zirkel</strong> ${UI_ICO.compass}, stich in <strong>I</strong> ein und ziehe den Bleistift-Schenkel genau auf den grünen Berührpunkt <strong>F</strong>. Zeichne einen <strong>vollständigen Kreis</strong>.`,
+              hint: "🎉 Der Inkreis berührt alle drei Seiten exakt von innen!",
+              illustration: ILL_IS[11],
               autoTool: null,
+              gd: false,
               validate: () => stepIncircle(),
             },
           ],
@@ -7315,20 +7927,20 @@
         // =================== MIT GEODREIECK ===================
         "mittelsenkrechte-gd": {
           title: "Mittelsenkrechte mit dem Geodreieck",
+          merksatz:
+            "Mit dem Geodreieck misst du zuerst den Mittelpunkt M der Strecke AB ab und legst danach die 90°-Mittellinie genau auf AB, um die Senkrechte durch M zu zeichnen.",
           steps: [
             {
               title: "Zeichne eine Strecke AB",
-              description:
-                "Wähle den <strong>Stift</strong> (S) – das Geodreieck erscheint. Setze den Stift an die <strong>lange Kante</strong> und zeichne eine Strecke, z. B. 6 cm lang. Setze dann mit dem <strong>Punkt-Werkzeug</strong> (P) die Punkte <strong>A</strong> und <strong>B</strong> an die Enden.",
-              hint: "Geodreieck verschieben: am ✥-Griff oder in seiner Mitte ziehen. Drehen: am ↻-Griff.",
+              description: `Wähle den <strong>Stift</strong> ${UI_ICO.pen} – das Geodreieck erscheint. Setze den Stift an die <strong>lange Kante</strong> und zeichne eine Strecke, z. B. 6 cm lang. Setze dann mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} die Punkte <strong>A</strong> und <strong>B</strong> an die Enden.`,
+              hint: `Geodreieck verschieben: am ${UI_ICO.move}-Griff oder in seiner Mitte ziehen. Drehen: am ${UI_ICO.rotate}-Griff.`,
               illustration: ILL_MSG[0],
               autoTool: "pen",
               validate: () => stepGdSegment(),
             },
             {
               title: "Länge messen, Mitte M markieren",
-              description:
-                "Lege die <strong>lange Kante</strong> auf die Strecke und den <strong>Nullpunkt (0)</strong> auf A. Lies ab, wie lang AB ist, und teile durch 2. Setze an dieser Stelle der Skala mit dem <strong>Punkt-Werkzeug</strong> den Punkt <strong>M</strong>.",
+              description: `Lege die <strong>lange Kante</strong> auf die Strecke und den <strong>Nullpunkt (0)</strong> auf A. Lies ab, wie lang AB ist, und teile durch 2. Setze an dieser Stelle der Skala mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} den Punkt <strong>M</strong>.`,
               hint: "Der Nullpunkt rastet auf A ein, die Kante legt sich beim Drehen auf die Strecke. Punkte an der Kante rasten auf Millimeter ein.",
               illustration: ILL_MSG[1],
               autoTool: "point",
@@ -7350,8 +7962,7 @@
             },
             {
               title: "Mittelsenkrechte zeichnen",
-              description:
-                "Zeichne mit dem <strong>Stift</strong> an der <strong>langen Kante</strong> eine Linie durch M – auf <strong>beiden Seiten</strong> der Strecke AB.",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der <strong>langen Kante</strong> eine Linie durch M – auf <strong>beiden Seiten</strong> der Strecke AB.`,
               hint: "🎉 Die Linie steht senkrecht auf AB und geht durch die Mitte: Das ist die Mittelsenkrechte!",
               illustration: ILL_MSG[3],
               autoTool: "pen",
@@ -7362,11 +7973,12 @@
 
         "winkelhalbierende-gd": {
           title: "Winkelhalbierende mit dem Geodreieck",
+          merksatz:
+            "Mit dem Geodreieck misst du die Winkelgröße α ab, berechnest die Hälfte (α : 2), markierst diesen Wert auf der Gradskala und verbindest ihn mit dem Scheitelpunkt S.",
           steps: [
             {
               title: "Zeichne einen Winkel",
-              description:
-                "Zeichne mit dem <strong>Stift</strong> (S) an der Kante des Geodreiecks zwei Strecken, die im <strong>selben Punkt</strong> beginnen. Setze mit dem <strong>Punkt-Werkzeug</strong> (P) den Scheitelpunkt <strong>S</strong>.",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der Kante des Geodreiecks zwei Strecken, die im <strong>selben Punkt</strong> beginnen. Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} den Scheitelpunkt <strong>S</strong>.`,
               hint: "Für die zweite Strecke: Nullpunkt auf den Anfang der ersten Strecke schieben, Geodreieck drehen, zeichnen.",
               illustration: ILL_WHG[0],
               autoTool: "pen",
@@ -7383,8 +7995,7 @@
             },
             {
               title: "Halben Winkel markieren",
-              description:
-                "Teile den Winkel durch 2. Lass das Geodreieck liegen und setze mit dem <strong>Punkt-Werkzeug</strong> auf der Gradskala bei diesem Wert den Punkt <strong>W</strong>.",
+              description: `Teile den Winkel durch 2. Lass das Geodreieck liegen und setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} auf der Gradskala bei diesem Wert den Punkt <strong>W</strong>.`,
               hint: "Beispiel: 64° : 2 = 32°. Tippst du in die Nähe des halben Winkels, rastet der Punkt genau dort ein – auch bei 32,5°.",
               illustration: ILL_WHG[2],
               autoTool: "point",
@@ -7398,8 +8009,7 @@
             },
             {
               title: "Winkelhalbierende zeichnen",
-              description:
-                "Lege die <strong>lange Kante</strong> durch <strong>S</strong> und <strong>W</strong>: Nullpunkt auf S, dann drehen – die Kante rastet bei W ein. Zeichne mit dem <strong>Stift</strong> von S aus über W hinaus.",
+              description: `Lege die <strong>lange Kante</strong> durch <strong>S</strong> und <strong>W</strong>: Nullpunkt auf S, dann drehen – die Kante rastet bei W ein. Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} von S aus über W hinaus.`,
               hint: "🎉 Die Linie teilt den Winkel in zwei gleich große Teile!",
               illustration: ILL_WHG[3],
               autoTool: "pen",
@@ -7410,11 +8020,12 @@
 
         "seitenhalbierende-gd": {
           title: "Seitenhalbierende mit dem Geodreieck",
+          merksatz:
+            "Eine Seitenhalbierende im Dreieck verbindet eine Ecke geradlinig mit dem Mittelpunkt der gegenüberliegenden Seite.",
           steps: [
             {
               title: "Zeichne ein Dreieck ABC",
-              description:
-                "Zeichne mit dem <strong>Stift</strong> (S) an der Kante des Geodreiecks drei Strecken, die ein Dreieck bilden. Setze mit dem <strong>Punkt-Werkzeug</strong> (P) die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der Kante des Geodreiecks drei Strecken, die ein Dreieck bilden. Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.`,
               hint: "Nächste Seite: Nullpunkt auf eine Ecke schieben und drehen, bis die Kante durch die andere Ecke geht – sie rastet dort ein.",
               illustration: ILL_SPT.one[0],
               autoTool: "pen",
@@ -7422,8 +8033,7 @@
             },
             {
               title: "Mitte von AB",
-              description:
-                "Lege die lange Kante auf <strong>AB</strong> und den <strong>Nullpunkt</strong> auf A. Lies die Länge ab, teile durch 2 und setze dort mit dem <strong>Punkt-Werkzeug</strong> den Punkt <strong>M</strong>.",
+              description: `Lege die lange Kante auf <strong>AB</strong> und den <strong>Nullpunkt</strong> auf A. Lies die Länge ab, teile durch 2 und setze dort mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} den Punkt <strong>M</strong>.`,
               hint: "Punkte an der Kante rasten auf Millimeter ein.",
               illustration: ILL_SPT.one[1],
               autoTool: "point",
@@ -7436,8 +8046,7 @@
             },
             {
               title: "C mit M verbinden",
-              description:
-                "Schiebe das Geodreieck so, dass die <strong>lange Kante über C und M</strong> liegt – es rastet genau durch beide ein. Zeichne mit dem <strong>Stift</strong> von C bis M.",
+              description: `Schiebe das Geodreieck so, dass die <strong>lange Kante über C und M</strong> liegt – es rastet genau durch beide ein. Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} von C bis M.`,
               hint: "🎉 Die Strecke von einer Ecke zur Mitte der gegenüberliegenden Seite heißt Seitenhalbierende.",
               illustration: ILL_SPT.one[2],
               autoTool: "pen",
@@ -7452,10 +8061,12 @@
 
         "schwerpunkt-gd": {
           title: "Seitenhalbierende und Schwerpunkt",
+          merksatz:
+            "Alle drei Seitenhalbierenden eines Dreiecks schneiden sich in genau einem Punkt: dem Schwerpunkt S. Dort liegt ein Dreieck genau im Gleichgewicht.",
           steps: (() => {
             const mid = (P, Q, name, key, title, ill) => ({
               title,
-              description: `Lege die lange Kante auf <strong>${P}${Q}</strong> und den <strong>Nullpunkt</strong> auf ${P}. Lies die Länge ab, teile durch 2 und setze dort den Punkt <strong>${name}</strong>.`,
+              description: `Lege die lange Kante auf <strong>${P}${Q}</strong> und den <strong>Nullpunkt</strong> auf ${P}. Lies die Länge ab, teile durch 2 und setze dort mit ${UI_ICO.point} den Punkt <strong>${name}</strong>.`,
               hint: "Punkte an der Kante rasten auf Millimeter ein.",
               illustration: ill,
               autoTool: "point",
@@ -7470,7 +8081,7 @@
             });
             const join = (V, key, done, title, ill, hint) => ({
               title,
-              description: `Schiebe das Geodreieck so, dass die <strong>lange Kante über ${V} und ${{ M1: "M₁", M2: "M₂", M3: "M₃" }[key]}</strong> liegt – es rastet ein. Zeichne mit dem <strong>Stift</strong> die Seitenhalbierende.`,
+              description: `Schiebe das Geodreieck so, dass die <strong>lange Kante über ${V} und ${{ M1: "M₁", M2: "M₂", M3: "M₃" }[key]}</strong> liegt – es rastet ein. Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} die Seitenhalbierende.`,
               hint,
               illustration: ill,
               autoTool: "pen",
@@ -7491,8 +8102,7 @@
             return [
               {
                 title: "Zeichne ein Dreieck ABC",
-                description:
-                  "Zeichne mit dem <strong>Stift</strong> (S) an der Kante des Geodreiecks drei Strecken, die ein Dreieck bilden. Setze mit dem <strong>Punkt-Werkzeug</strong> (P) die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.",
+                description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der Kante des Geodreiecks drei Strecken, die ein Dreieck bilden. Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.`,
                 hint: "Nächste Seite: Nullpunkt auf eine Ecke schieben und drehen, bis die Kante durch die andere Ecke geht – sie rastet dort ein.",
                 illustration: I[0],
                 autoTool: "pen",
@@ -7506,8 +8116,7 @@
               join("B", "M3", "s3", "Seitenhalbierende von B", I[6], "Alle drei Seitenhalbierenden schneiden sich in einem Punkt!"),
               {
                 title: "Schwerpunkt S markieren",
-                description:
-                  "Setze mit dem <strong>Punkt-Werkzeug</strong> einen Punkt auf den Schnittpunkt der drei Seitenhalbierenden. Das ist der <strong>Schwerpunkt S</strong>.",
+                description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} einen Punkt auf den Schnittpunkt der drei Seitenhalbierenden. Das ist der <strong>Schwerpunkt S</strong>.`,
                 hint: "🎉 Auf einer Nadelspitze im Schwerpunkt würde ein Papp-Dreieck im Gleichgewicht liegen.",
                 illustration: I[7],
                 autoTool: "point",
@@ -7523,11 +8132,12 @@
 
         "lot-gd": {
           title: "Lot fällen mit dem Geodreieck",
+          merksatz:
+            "Das Lot von einem Punkt P auf eine Gerade g steht senkrecht (90°) auf g. Die Länge der Strecke PF zum Lotfußpunkt F ist der kürzeste Abstand von P zu g.",
           steps: [
             {
               title: "Gerade g und Punkt P",
-              description:
-                "Zeichne mit dem <strong>Stift</strong> (S) eine Gerade <strong>g</strong> (mindestens 6 cm). Setze dann mit dem <strong>Punkt-Werkzeug</strong> (P) einen Punkt <strong>P</strong> neben die Gerade – mindestens 1,5 cm entfernt.",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} eine Gerade <strong>g</strong> (mindestens 6 cm). Setze dann mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} einen Punkt <strong>P</strong> neben die Gerade – mindestens 1,5 cm entfernt.`,
               hint: "Das Lot ist die kürzeste Verbindung von P zur Geraden g.",
               illustration: ILL_LOT.gd[0],
               autoTool: "pen",
@@ -7544,8 +8154,7 @@
             },
             {
               title: "Lot zeichnen",
-              description:
-                "Zeichne mit dem <strong>Stift</strong> an der langen Kante von <strong>P</strong> bis zur Geraden <strong>g</strong>.",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der langen Kante von <strong>P</strong> bis zur Geraden <strong>g</strong>.`,
               hint: "Das Lot steht senkrecht (90°) auf g.",
               illustration: ILL_LOT.gd[2],
               autoTool: "pen",
@@ -7553,8 +8162,7 @@
             },
             {
               title: "Fußpunkt F markieren",
-              description:
-                "Setze mit dem <strong>Punkt-Werkzeug</strong> einen Punkt auf den grün markierten Punkt, an dem das Lot auf g trifft. Das ist der <strong>Lotfußpunkt F</strong>.",
+              description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} einen Punkt auf den grün markierten Punkt, an dem das Lot auf g trifft. Das ist der <strong>Lotfußpunkt F</strong>.`,
               hint: "🎉 Die Strecke PF ist der Abstand von P zur Geraden g.",
               illustration: ILL_LOT.gd[3],
               autoTool: "point",
@@ -7566,11 +8174,12 @@
 
         lot: {
           title: "Lot fällen mit dem Zirkel",
+          merksatz:
+            "Mit einem Kreisbogen um P entstehen auf g zwei gleich weit entfernte Punkte S₁ und S₂. Deren Mittelsenkrechte geht automatisch durch P und steht senkrecht auf g (Lot).",
           steps: [
             {
               title: "Gerade g und Punkt P",
-              description:
-                "Zeichne mit dem <strong>Stift</strong> (S) eine Gerade <strong>g</strong> (mindestens 6 cm). Setze dann mit dem <strong>Punkt-Werkzeug</strong> (P) einen Punkt <strong>P</strong> neben die Gerade – mindestens 1,5 cm entfernt.",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} eine Gerade <strong>g</strong> (mindestens 6 cm). Setze dann mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} einen Punkt <strong>P</strong> neben die Gerade – mindestens 1,5 cm entfernt.`,
               hint: "Das Lot ist die kürzeste Verbindung von P zur Geraden g.",
               illustration: ILL_LOT.zirkel[0],
               autoTool: "pen",
@@ -7578,8 +8187,7 @@
             },
             {
               title: "Kreisbogen um P",
-              description:
-                "Stich mit dem <strong>Zirkel</strong> (Z) in <strong>P</strong> ein. Wähle einen Radius, der <strong>größer</strong> ist als der Abstand zu g, und zeichne einen Bogen, der g <strong>zweimal</strong> schneidet.",
+              description: `Stich mit dem <strong>Zirkel</strong> ${UI_ICO.compass} in <strong>P</strong> ein. Wähle einen Radius, der <strong>größer</strong> ist als der Abstand zu g, und zeichne einen Bogen, der g <strong>zweimal</strong> schneidet.`,
               hint: "Die beiden Schnittpunkte mit g heißen S₁ und S₂.",
               illustration: ILL_LOT.zirkel[1],
               autoTool: null,
@@ -7591,7 +8199,7 @@
               title: "Bogen um S₁",
               description:
                 "Stich in den <strong>grünen Punkt S₁</strong> ein. Zeichne einen Bogen auf der <strong>anderen Seite</strong> von g (gegenüber von P). Der Radius muss größer sein als die halbe Strecke S₁S₂.",
-              hint: "Tipp: Sperre den Radius 🔒 – im nächsten Schritt brauchst du genau denselben.",
+              hint: `Tipp: Sperre den Radius mit ${UI_ICO.lock} – im nächsten Schritt brauchst du genau denselben.`,
               illustration: ILL_LOT.zirkel[2],
               autoTool: null,
               gd: false,
@@ -7611,8 +8219,7 @@
             },
             {
               title: "Lot zeichnen",
-              description:
-                "Schiebe das Geodreieck so, dass die <strong>lange Kante über P und dem lila Punkt</strong> liegt – es rastet ein. Zeichne mit dem <strong>Stift</strong> von P bis zur Geraden g (oder darüber hinaus).",
+              description: `Schiebe das Geodreieck so, dass die <strong>lange Kante über P und dem lila Punkt</strong> liegt – es rastet ein. Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} von P bis zur Geraden g (oder darüber hinaus).`,
               hint: "Die Linie steht senkrecht auf g.",
               illustration: ILL_LOT.zirkel[4],
               autoTool: "pen",
@@ -7620,8 +8227,7 @@
             },
             {
               title: "Fußpunkt F markieren",
-              description:
-                "Setze mit dem <strong>Punkt-Werkzeug</strong> einen Punkt auf den grün markierten Punkt, an dem das Lot auf g trifft. Das ist der <strong>Lotfußpunkt F</strong>.",
+              description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} einen Punkt auf den grün markierten Punkt, an dem das Lot auf g trifft. Das ist der <strong>Lotfußpunkt F</strong>.`,
               hint: "🎉 Die Strecke PF ist der Abstand von P zur Geraden g.",
               illustration: ILL_LOT.zirkel[5],
               autoTool: "point",
@@ -7633,11 +8239,12 @@
 
         "umkreis-gd": {
           title: "Umkreis – Mittelsenkrechten mit dem Geodreieck",
+          merksatz:
+            "Der Schnittpunkt der Mittelsenkrechten ist der Umkreismittelpunkt U. Bei spitzwinkligen Dreiecken liegt U innen, bei stumpfwinkligen außerhalb des Dreiecks.",
           steps: [
             {
               title: "Zeichne ein Dreieck ABC",
-              description:
-                "Zeichne mit dem <strong>Stift</strong> (S) an der Kante des Geodreiecks drei Strecken, die ein Dreieck bilden. Setze mit dem <strong>Punkt-Werkzeug</strong> (P) die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der Kante des Geodreiecks drei Strecken, die ein Dreieck bilden. Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.`,
               hint: "Nächste Seite: Nullpunkt auf eine Ecke schieben und drehen, bis die Kante durch die andere Ecke geht – sie rastet dort ein.",
               illustration: ILL_UG[0],
               autoTool: "pen",
@@ -7646,8 +8253,7 @@
             {
               title: "Mitte der ersten Seite",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Lege die lange Kante auf eine Seite, z. B. <strong>AB</strong>, und den <strong>Nullpunkt</strong> auf A. Lies die Länge ab, teile durch 2 und setze dort mit dem <strong>Punkt-Werkzeug</strong> den Punkt <strong>M₁</strong>.",
+              description: `Lege die lange Kante auf eine Seite, z. B. <strong>AB</strong>, und den <strong>Nullpunkt</strong> auf A. Lies die Länge ab, teile durch 2 und setze dort mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} den Punkt <strong>M₁</strong>.`,
               hint: "Punkte an der Kante rasten auf Millimeter ein.",
               illustration: ILL_UG[1],
               autoTool: "point",
@@ -7661,9 +8267,8 @@
             {
               title: "Erste Mittelsenkrechte",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Schiebe den <strong>Nullpunkt</strong> auf <strong>M₁</strong> und drehe, bis die <strong>Mittellinie</strong> auf der Seite liegt (90°). Zeichne mit dem <strong>Stift</strong> an der langen Kante durch M₁ ins Dreieck hinein.",
-              hint: "Die lange Kante steht jetzt senkrecht auf der Seite.",
+              description: `Schiebe den <strong>Nullpunkt</strong> auf <strong>M₁</strong> und drehe, bis die <strong>Mittellinie</strong> auf der Seite liegt (90°). Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der langen Kante beidseitig lang genug durch M₁.`,
+              hint: "Bei stumpfwinkligen Dreiecken kann der Schnittpunkt U auch außerhalb des Dreiecks liegen!",
               illustration: ILL_UG[2],
               autoTool: "pen",
               validate: () => {
@@ -7697,8 +8302,7 @@
             {
               title: "Zweite Mittelsenkrechte",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Lege den <strong>Nullpunkt</strong> auf <strong>M₂</strong>, die <strong>Mittellinie</strong> auf die Seite und zeichne mit dem <strong>Stift</strong> die zweite Mittelsenkrechte.",
+              description: `Lege den <strong>Nullpunkt</strong> auf <strong>M₂</strong>, die <strong>Mittellinie</strong> auf die Seite und zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} die zweite Mittelsenkrechte, sodass sie die erste schneidet.`,
               hint: "Die beiden Mittelsenkrechten schneiden sich im Umkreismittelpunkt!",
               illustration: ILL_UG[4],
               autoTool: "pen",
@@ -7712,8 +8316,7 @@
             },
             {
               title: "Umkreismittelpunkt U markieren",
-              description:
-                "Setze mit dem <strong>Punkt-Werkzeug</strong> einen Punkt auf den Schnittpunkt der beiden Mittelsenkrechten.",
+              description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} einen Punkt auf den Schnittpunkt der beiden Mittelsenkrechten.`,
               hint: "Der grüne Kreis zeigt den Umkreismittelpunkt U!",
               illustration: ILL_UG[5],
               autoTool: "point",
@@ -7722,8 +8325,7 @@
             },
             {
               title: "Umkreis zeichnen",
-              description:
-                "Öffne den <strong>Zirkel</strong> (Z), stich in <strong>U</strong> ein und stelle den Radius bis zu einem Eckpunkt ein. Zeichne einen <strong>vollständigen Kreis</strong>.",
+              description: `Öffne den <strong>Zirkel</strong> ${UI_ICO.compass}, stich in <strong>U</strong> ein und stelle den Radius bis zu einem Eckpunkt ein. Zeichne einen <strong>vollständigen Kreis</strong>.`,
               hint: "🎉 Der Kreis geht durch ALLE drei Eckpunkte!",
               illustration: ILL_UG[6],
               autoTool: null,
@@ -7735,11 +8337,12 @@
 
         "inkreis-gd": {
           title: "Inkreis – Winkelhalbierende mit dem Geodreieck",
+          merksatz:
+            "Der Schnittpunkt der Winkelhalbierenden ist der Inkreismittelpunkt I. Das Lot von I auf eine Seite bestimmt den Berührpunkt F und den genauen Radius des Inkreises.",
           steps: [
             {
               title: "Zeichne ein Dreieck ABC",
-              description:
-                "Zeichne mit dem <strong>Stift</strong> (S) an der Kante des Geodreiecks drei Strecken, die ein Dreieck bilden. Setze mit dem <strong>Punkt-Werkzeug</strong> (P) die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der Kante des Geodreiecks drei Strecken, die ein Dreieck bilden. Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.`,
               hint: "Nächste Seite: Nullpunkt auf eine Ecke schieben und drehen, bis die Kante durch die andere Ecke geht – sie rastet dort ein.",
               illustration: ILL_IG[0],
               autoTool: "pen",
@@ -7748,8 +8351,7 @@
             {
               title: "Halber Winkel bei A",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Lege den <strong>Nullpunkt</strong> auf <strong>A</strong> und die lange Kante auf die Seite <strong>AB</strong>. Lies den Winkel bei A ab, teile ihn durch 2 und setze auf der Gradskala bei diesem Wert mit dem <strong>Punkt-Werkzeug</strong> den Punkt <strong>W₁</strong>.",
+              description: `Lege den <strong>Nullpunkt</strong> auf <strong>A</strong> und die lange Kante auf die Seite <strong>AB</strong>. Lies den Winkel bei A ab, teile ihn durch 2 und setze auf der Gradskala bei diesem Wert mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} den Punkt <strong>W₁</strong>.`,
               hint: "Beispiel: 70° : 2 = 35°. Tippst du in die Nähe des halben Winkels, rastet der Punkt genau dort ein.",
               illustration: ILL_IG[1],
               autoTool: "point",
@@ -7764,8 +8366,7 @@
             {
               title: "Winkelhalbierende von A",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Lege die <strong>lange Kante</strong> durch <strong>A</strong> und <strong>W₁</strong>: Nullpunkt auf A, dann drehen – die Kante rastet bei W₁ ein. Zeichne mit dem <strong>Stift</strong> von A aus durch das Dreieck.",
+              description: `Lege die <strong>lange Kante</strong> durch <strong>A</strong> und <strong>W₁</strong>: Nullpunkt auf A, dann drehen – die Kante rastet bei W₁ ein. Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} von A aus durch das Dreieck.`,
               hint: "Die Linie teilt den Winkel bei A in zwei gleich große Teile.",
               illustration: ILL_IG[2],
               autoTool: "pen",
@@ -7779,8 +8380,7 @@
             {
               title: "Halber Winkel bei B",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Lege den <strong>Nullpunkt</strong> auf <strong>B</strong> und die lange Kante auf die Seite <strong>BA</strong>. Lies den Winkel bei B ab, teile ihn durch 2 und setze auf der Gradskala den Punkt <strong>W₂</strong>.",
+              description: `Lege den <strong>Nullpunkt</strong> auf <strong>B</strong> und die lange Kante auf die Seite <strong>BA</strong>. Lies den Winkel bei B ab, teile ihn durch 2 und setze auf der Gradskala mit ${UI_ICO.point} den Punkt <strong>W₂</strong>.`,
               hint: "Lies an der Skala ab, die an der Seite BA mit 0° beginnt.",
               illustration: ILL_IG[3],
               autoTool: "point",
@@ -7796,8 +8396,7 @@
             {
               title: "Winkelhalbierende von B",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Lege die <strong>lange Kante</strong> durch <strong>B</strong> und <strong>W₂</strong> und zeichne mit dem <strong>Stift</strong> von B aus durch das Dreieck.",
+              description: `Lege die <strong>lange Kante</strong> durch <strong>B</strong> und <strong>W₂</strong> und zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} von B aus durch das Dreieck.`,
               hint: "Die beiden Winkelhalbierenden schneiden sich im Inkreismittelpunkt!",
               illustration: ILL_IG[4],
               autoTool: "pen",
@@ -7812,8 +8411,7 @@
             },
             {
               title: "Inkreismittelpunkt I markieren",
-              description:
-                "Setze mit dem <strong>Punkt-Werkzeug</strong> einen Punkt auf den Schnittpunkt der beiden Winkelhalbierenden.",
+              description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} einen Punkt auf den Schnittpunkt der beiden Winkelhalbierenden.`,
               hint: "Der rote Kreis zeigt den Inkreismittelpunkt!",
               illustration: ILL_IG[5],
               autoTool: "point",
@@ -7822,8 +8420,7 @@
             {
               title: "Lot von I auf eine Seite",
               helper: true, // Linien/Bögen hellgrau
-              description:
-                "Lege die <strong>Mittellinie</strong> des Geodreiecks auf eine Seite, z. B. <strong>AB</strong>. Schiebe es an der Seite entlang, bis die <strong>lange Kante durch I</strong> geht – sie rastet ein. Zeichne mit dem <strong>Stift</strong> von I bis zur Seite.",
+              description: `Lege die <strong>Mittellinie</strong> des Geodreiecks auf eine Seite, z. B. <strong>AB</strong>. Schiebe es an der Seite entlang, bis die <strong>lange Kante durch I</strong> geht – sie rastet ein. Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} von I bis zur Seite.`,
               hint: "Das Lot ist der kürzeste Weg von I zur Seite. So groß ist der Radius des Inkreises.",
               illustration: ILL_IG[6],
               autoTool: "pen",
@@ -7831,13 +8428,249 @@
             },
             {
               title: "Inkreis zeichnen",
-              description:
-                "Öffne den <strong>Zirkel</strong> (Z), stich in <strong>I</strong> ein und stelle den Radius bis zum grünen Punkt <strong>F</strong> ein. Zeichne einen <strong>vollständigen Kreis</strong>.",
+              description: `Öffne den <strong>Zirkel</strong> ${UI_ICO.compass}, stich in <strong>I</strong> ein und stelle den Radius bis zum grünen Punkt <strong>F</strong> ein. Zeichne einen <strong>vollständigen Kreis</strong>.`,
               hint: "🎉 Der Inkreis berührt alle drei Seiten von innen!",
               illustration: ILL_IG[7],
               autoTool: null,
               gd: false,
               validate: () => stepIncircle(),
+            },
+          ],
+        },
+
+        // =================== DREIECK KONSTRUIEREN (SSS, SWS, WSW) ===================
+        "dreieck-sss": {
+          title: "Dreieck konstruieren – SSS (drei Seiten)",
+          merksatz:
+            "Kongruenzsatz SSS: Ein Dreieck ist eindeutig konstruierbar, wenn alle drei Seitenlängen a, b und c gegeben sind (und je zwei Seiten zusammen länger als die dritte sind).",
+          steps: [
+            {
+              title: "Grundseite c = 6 cm zeichnen",
+              description: `Aufgabe: Konstruiere das Dreieck ABC mit <strong>c = 6 cm</strong>, <strong>b = 4 cm</strong> und <strong>a = 5 cm</strong>.<br>Beginne mit der Seite c: Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der langen Kante des Geodreiecks eine Strecke von genau <strong>6 cm</strong>.`,
+              hint: "Die Anzeige über dem Finger zeigt die genaue Länge in cm.",
+              illustration: ILL_DK.sss[0],
+              autoTool: "pen",
+              validate: () => stepGdLength(6),
+            },
+            {
+              title: "Eckpunkte A und B setzen",
+              description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} an beide Enden der 6-cm-Strecke einen Punkt. Sie heißen <strong>A</strong> und <strong>B</strong>.`,
+              hint: "Die Seite zwischen A und B ist die Seite c = 6 cm.",
+              illustration: ILL_DK.sss[1],
+              autoTool: "point",
+              validate: () => stepGdEndPoints(),
+            },
+            {
+              title: "Kreisbogen um A (b = 4 cm)",
+              helper: true,
+              gd: false,
+              description: `Die Seite <strong>b = 4 cm</strong> liegt Ecke B gegenüber – sie beginnt also bei <strong>A</strong>! Öffne den <strong>Zirkel</strong> ${UI_ICO.compass}, stelle den Radius auf <strong>4,0 cm</strong>, stich in <strong>A</strong> ein und zeichne oberhalb von AB einen Kreisbogen.`,
+              hint: "Alle Punkte auf diesem Bogen sind genau 4 cm von A entfernt.",
+              illustration: ILL_DK.sss[2],
+              autoTool: null,
+              validate: () => stepSssArcA(4, 5),
+            },
+            {
+              title: "Kreisbogen um B (a = 5 cm)",
+              helper: true,
+              gd: false,
+              description:
+                "Die Seite <strong>a = 5 cm</strong> liegt Ecke A gegenüber – sie beginnt bei <strong>B</strong>! Stelle den Zirkelradius auf <strong>5,0 cm</strong> um, stich in <strong>B</strong> ein und zeichne einen Bogen, der den ersten Bogen schneidet.",
+              hint: "Der grüne Schnittpunkt hat von A den Abstand 4 cm und von B den Abstand 5 cm!",
+              illustration: ILL_DK.sss[3],
+              autoTool: null,
+              validate: () => stepSssArcB(5),
+            },
+            {
+              title: "Eckpunkt C markieren",
+              gd: false,
+              description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} einen Punkt genau auf den grün markierten Schnittpunkt der beiden Kreisbögen. Das ist die Ecke <strong>C</strong>.`,
+              hint: "Der Punkt rastet genau im Schnittpunkt ein.",
+              illustration: ILL_DK.sss[4],
+              autoTool: "point",
+              validate: () => {
+                const t = T();
+                const res = stepPointAt(t.C_target, "C", "C");
+                if (res === true) t.C = { ...t.C_target, name: "C" };
+                return res;
+              },
+            },
+            {
+              title: "Seite b zeichnen (A mit C verbinden)",
+              description: `Schiebe das Geodreieck so, dass die <strong>lange Kante über A und C</strong> liegt – es rastet durch beide Punkte ein. Verbinde A und C mit dem <strong>Stift</strong> ${UI_ICO.pen}.`,
+              hint: "Beim Zeichnen siehst du zur Kontrolle die Länge b = 4,0 cm!",
+              illustration: ILL_DK.sss[5],
+              autoTool: "pen",
+              validate: () => {
+                const res = stepGdThrough(T().A, T().C);
+                return res === true ? Tut.ok("Seite b = 4,0 cm gezeichnet") : res;
+              },
+            },
+            {
+              title: "Seite a zeichnen (B mit C verbinden)",
+              description: `Schiebe die <strong>lange Kante über B und C</strong> und verbinde beide Punkte mit dem <strong>Stift</strong> ${UI_ICO.pen}.`,
+              hint: "🎉 Fertig! Dein Dreieck hat exakt die Seiten c = 6 cm, b = 4 cm und a = 5 cm.",
+              illustration: ILL_DK.sss[6],
+              autoTool: "pen",
+              validate: () => {
+                const res = stepGdThrough(T().B, T().C);
+                return res === true ? Tut.ok("Dreieck ABC nach SSS fertig konstruiert!") : res;
+              },
+            },
+          ],
+        },
+
+        "dreieck-sws": {
+          title: "Dreieck konstruieren – SWS (zwei Seiten & Winkel)",
+          merksatz:
+            "Kongruenzsatz SWS: Ein Dreieck ist eindeutig konstruierbar, wenn zwei Seitenlängen und der von diesen beiden Seiten eingeschlossene Winkel gegeben sind.",
+          steps: [
+            {
+              title: "Grundseite c = 6 cm zeichnen",
+              description: `Aufgabe: Konstruiere das Dreieck ABC mit <strong>c = 6 cm</strong>, <strong>α = 50°</strong> (bei A) und <strong>b = 4,5 cm</strong>.<br>Zeichne zuerst mit dem <strong>Stift</strong> ${UI_ICO.pen} am Geodreieck die Seite c = <strong>6 cm</strong>.`,
+              hint: "Der Winkel α = 50° liegt zwischen den Seiten c (AB) und b (AC).",
+              illustration: ILL_DK.sws[0],
+              autoTool: "pen",
+              validate: () => stepGdLength(6),
+            },
+            {
+              title: "Eckpunkte A und B setzen",
+              description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} die Eckpunkte <strong>A</strong> und <strong>B</strong> an die Enden der Strecke.`,
+              hint: "Punkte rasten an den Linienenden ein.",
+              illustration: ILL_DK.sws[1],
+              autoTool: "point",
+              validate: () => stepGdEndPoints(),
+            },
+            {
+              title: "Winkel α = 50° bei A markieren",
+              helper: true,
+              description: `Lege den <strong>Nullpunkt (0)</strong> auf <strong>A</strong> und die lange Kante genau auf <strong>AB</strong>. Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} auf der gelben Gradskala bei <strong>50°</strong> den Hilfspunkt <strong>W</strong>.`,
+              hint: "Lies an der Skala ab, die an der Strecke AB mit 0° beginnt. Nahe 50° rastet der Punkt genau ein.",
+              illustration: ILL_DK.sws[2],
+              autoTool: "point",
+              angleSnap: () => angleAtSnap(T().A, T().B, 50),
+              validate: () => stepGdAnglePoint(T().A, T().B, 50, "W"),
+            },
+            {
+              title: "Seite b = 4,5 cm abtragen",
+              description: `Lass den <strong>Nullpunkt (0) auf A</strong> und drehe das Geodreieck, bis die <strong>lange Kante durch W</strong> geht (sie rastet ein). Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} von A (0) aus genau <strong>4,5 cm</strong> weit in Richtung W.`,
+              hint: "Achte auf die Anzeige über dem Finger: genau von 0,0 bis 4,5 cm ziehen!",
+              illustration: ILL_DK.sws[3],
+              autoTool: "pen",
+              validate: () => stepGdRayLength(T().A, T().W, 4.5),
+            },
+            {
+              title: "Eckpunkt C setzen",
+              gd: false,
+              description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} am grün markierten Ende deiner 4,5-cm-Strecke den Eckpunkt <strong>C</strong>.`,
+              hint: "Damit liegen alle drei Ecken A, B und C fest!",
+              illustration: ILL_DK.sws[4],
+              autoTool: "point",
+              validate: () => {
+                const t = T();
+                const res = stepPointAt(t.C_target, "C", "C");
+                if (res === true) t.C = { ...t.C_target, name: "C" };
+                return res;
+              },
+            },
+            {
+              title: "Dreieck schließen (B mit C verbinden)",
+              description: `Schiebe das Geodreieck so, dass die <strong>lange Kante über B und C</strong> liegt, und verbinde beide Ecken mit dem <strong>Stift</strong> ${UI_ICO.pen}.`,
+              hint: "🎉 Fertig! Zwei Seiten und der eingeschlossene Winkel legen das Dreieck eindeutig fest.",
+              illustration: ILL_DK.sws[5],
+              autoTool: "pen",
+              validate: () => {
+                const t = T();
+                const res = stepGdThrough(t.B, t.C);
+                return res === true
+                  ? Tut.ok(`Dreieck ABC fertig (Seite a ≈ ${fmtCm1(Geo.dist(t.B, t.C))} cm)!`)
+                  : res;
+              },
+            },
+          ],
+        },
+
+        "dreieck-wsw": {
+          title: "Dreieck konstruieren – WSW (Seite & zwei Winkel)",
+          merksatz:
+            "Kongruenzsatz WSW: Ein Dreieck ist eindeutig konstruierbar, wenn eine Seitenlänge und die beiden an dieser Seite anliegenden Innenwinkel gegeben sind.",
+          steps: [
+            {
+              title: "Grundseite c = 6 cm zeichnen",
+              description: `Aufgabe: Konstruiere das Dreieck ABC mit <strong>c = 6 cm</strong>, <strong>α = 45°</strong> (bei A) und <strong>β = 60°</strong> (bei B).<br>Zeichne zuerst mit dem <strong>Stift</strong> ${UI_ICO.pen} am Geodreieck die Seite c = <strong>6 cm</strong>.`,
+              hint: "Beide gegebenen Winkel liegen direkt an der Seite c = AB an.",
+              illustration: ILL_DK.wsw[0],
+              autoTool: "pen",
+              validate: () => stepGdLength(6),
+            },
+            {
+              title: "Eckpunkte A und B setzen",
+              description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} die Eckpunkte <strong>A</strong> und <strong>B</strong> an die Enden der Strecke.`,
+              hint: "Bei A tragen wir gleich α = 45° an, bei B danach β = 60°.",
+              illustration: ILL_DK.wsw[1],
+              autoTool: "point",
+              validate: () => stepGdEndPoints(),
+            },
+            {
+              title: "Winkel α = 45° bei A markieren",
+              helper: true,
+              description: `Lege den <strong>Nullpunkt (0)</strong> auf <strong>A</strong> und die lange Kante auf <strong>AB</strong>. Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} auf der Gradskala bei <strong>45°</strong> den Hilfspunkt <strong>W₁</strong>.`,
+              hint: "Lies an der Skala ab, die rechts bei der Strecke AB mit 0° beginnt.",
+              illustration: ILL_DK.wsw[2],
+              autoTool: "point",
+              angleSnap: () => angleAtSnap(T().A, T().B, 45),
+              validate: () => stepGdAnglePoint(T().A, T().B, 45, "W₁"),
+            },
+            {
+              title: "Schenkel von A durch W₁ zeichnen",
+              description: `Drehe die <strong>lange Kante durch A und W₁</strong> (rastet ein) und zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} von A über W₁ hinaus einen langen Schenkel (mindestens <strong>6 cm</strong>).`,
+              hint: "Ruhig etwas länger zeichnen – Ecke C entsteht erst als Schnittpunkt mit dem zweiten Schenkel!",
+              illustration: ILL_DK.wsw[3],
+              autoTool: "pen",
+              validate: () => {
+                const t = T();
+                const res = stepGdRayFrom(t.A, t["W₁"], 5.6);
+                if (res && res.ok) {
+                  t.rayA = res.line;
+                  return true;
+                }
+                return res;
+              },
+            },
+            {
+              title: "Winkel β = 60° bei B markieren",
+              helper: true,
+              description: `Schiebe den <strong>Nullpunkt (0)</strong> jetzt auf <strong>B</strong> und lege die lange Kante auf <strong>BA</strong> (Gradskala auf <strong>derselben Seite</strong> von AB wie W₁!). Setze mit ${UI_ICO.point} bei <strong>60°</strong> den Hilfspunkt <strong>W₂</strong>.`,
+              hint: "⚠️ Aufpassen bei den zwei Skalen: Nimm die Skala, die links bei der Strecke BA mit 0° beginnt (nicht 120°)!",
+              illustration: ILL_DK.wsw[4],
+              autoTool: "point",
+              angleSnap: () => angleAtSameSideSnap(T().B, T().A, T()["W₁"], 60),
+              validate: () => stepGdAnglePointSameSide(T().B, T().A, T()["W₁"], 60, "W₂"),
+            },
+            {
+              title: "Schenkel von B durch W₂ zeichnen",
+              description: `Drehe die <strong>lange Kante durch B und W₂</strong> (rastet ein) und zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} von B über W₂ hinaus, bis die Linie den ersten Schenkel schneidet.`,
+              hint: "Dort, wo sich die beiden Schenkel kreuzen, erscheint der grüne Marker für Ecke C!",
+              illustration: ILL_DK.wsw[5],
+              autoTool: "pen",
+              validate: () => stepGdSecondRayHit(T().B, T()["W₂"], T().rayA),
+            },
+            {
+              title: "Eckpunkt C markieren",
+              gd: false,
+              description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} auf den grün markierten Schnittpunkt der beiden Schenkel den Eckpunkt <strong>C</strong>.`,
+              hint: "🎉 Wegen der Winkelsumme im Dreieck (180°) ist der Winkel γ bei C automatisch 180° − 45° − 60° = 75°!",
+              illustration: ILL_DK.wsw[6],
+              autoTool: "point",
+              validate: () => {
+                const t = T();
+                const res = stepPointAt(t.C_target, "C", "C");
+                if (res !== true) return res;
+                t.C = { ...t.C_target, name: "C" };
+                return Tut.ok(
+                  `Ecke C markiert – Innenwinkel γ = ${fmtDeg0(angleAt(t.C, t.A, t.B))}!`,
+                );
+              },
             },
           ],
         },
@@ -7847,10 +8680,58 @@
         currentTutorialId = null,
         currentStep = 0,
         tutorialValidationInterval = null,
-        stepValidated = false;
+        stepValidated = false,
+        lastPillHintText = "";
+
+      // ---------- FORTSCHRITT SPEICHERN (localStorage) ----------
+      const DONE_TUTORIALS_KEY = "geometriewerkstatt_done_v1";
+      function getDoneTutorials() {
+        try {
+          const raw = localStorage.getItem(DONE_TUTORIALS_KEY);
+          const arr = raw ? JSON.parse(raw) : [];
+          return new Set(Array.isArray(arr) ? arr : []);
+        } catch (e) {
+          return new Set();
+        }
+      }
+      function markTutorialDone(id) {
+        if (!id) return;
+        const set = getDoneTutorials();
+        set.add(id);
+        try {
+          localStorage.setItem(DONE_TUTORIALS_KEY, JSON.stringify([...set]));
+        } catch (e) {}
+      }
+
       // Das frühere Tutorial-Dropdown gibt es nicht mehr; die Funktion bleibt
       // als leerer Aufruf erhalten, damit bestehende Aufrufe nicht brechen.
       function closeTutorialDropdown() {}
+      function syncPillHintChip(hint) {
+        const chip = document.getElementById("pill-hint-chip");
+        if (!chip) return;
+        const uiStart =
+          tutorialState && tutorialState._uiStepStart !== undefined
+            ? tutorialState._uiStepStart
+            : actionSeq;
+        const userActed = actionSeq > uiStart;
+        const show =
+          !!currentTutorial &&
+          tutorialMinimized &&
+          !stepValidated &&
+          userActed &&
+          !interact.active &&
+          !!hint;
+        if (!show) {
+          chip.classList.remove("visible");
+          lastPillHintText = "";
+          return;
+        }
+        if (lastPillHintText !== hint) {
+          lastPillHintText = hint;
+          chip.textContent = "💡 " + hint;
+        }
+        chip.classList.add("visible");
+      }
       function setTutorialMinimized(min) {
         tutorialMinimized = !!min;
         const panel = document.getElementById("tutorial-panel");
@@ -7859,6 +8740,8 @@
           "tutorial-expanded",
           !!currentTutorial && !tutorialMinimized,
         );
+        if (!tutorialMinimized) syncPillHintChip(null);
+        else if (currentTutorial) checkCurrentStep();
       }
       function toggleTutorialMinimize() {
         setTutorialMinimized(!tutorialMinimized);
@@ -7893,6 +8776,7 @@
         gd: '<svg viewBox="0 0 24 24"><path d="M2 19 L12 6 L22 19 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M6 19v-2M9 19v-1.3M12 19v-2.5M15 19v-1.3M18 19v-2M8.5 15a4.5 4.5 0 0 1 7 0" fill="none" stroke="currentColor" stroke-width="1.3"/></svg>',
         compass: '<svg viewBox="0 0 24 24"><path d="M12 2a2 2 0 0 0-2 2c0 .74.4 1.38 1 1.72V7h2V5.72c.6-.34 1-.98 1-1.72a2 2 0 0 0-2-2zm-1 7L7 22h2l1.5-5h3l1.5 5h2L13 9h-2zm1 3.5L13.5 17h-3L12 12.5z"/></svg>',
         tool: '<svg viewBox="0 0 24 24"><path d="M3.5 22 2 20.5 20.5 2 22 3.5Z"/><circle cx="4" cy="20" r="2.5"/><circle cx="20" cy="4" r="2.5"/></svg>',
+        dk: '<svg viewBox="0 0 24 24"><path d="M3 19 L21 19 L14 5 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M7.5 19 A 4.5 4.5 0 0 0 5.5 15.2" fill="none" stroke="currentColor" stroke-width="1.5"/><circle cx="14" cy="5" r="2"/></svg>',
         ms: '<svg viewBox="0 0 24 24"><path d="M3 15 L21 15" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 3 L12 21" stroke="currentColor" stroke-width="2" stroke-dasharray="3,2"/><path d="M12 12h3v3" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="3" cy="15" r="1.8"/><circle cx="21" cy="15" r="1.8"/></svg>',
         wh: '<svg viewBox="0 0 24 24"><path d="M4 20 L20 20 M4 20 L13 5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M4 20 L20 11" stroke="currentColor" stroke-width="2" stroke-dasharray="3,2"/><path d="M11 20 A7 7 0 0 0 7.6 14" fill="none" stroke="currentColor" stroke-width="1.4"/></svg>',
         uk: '<svg viewBox="0 0 24 24"><circle cx="12" cy="12.5" r="9.5" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M4 17.2 L20 17.2 L12 3 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>',
@@ -7901,14 +8785,22 @@
         lot: '<svg viewBox="0 0 24 24"><path d="M2 19 L22 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 5 L12 19" stroke="currentColor" stroke-width="2" stroke-dasharray="3,2"/><path d="M12 15h4v4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="5" r="2.2"/></svg>',
         sp: '<svg viewBox="0 0 24 24"><path d="M2 20 L22 20 L10 3 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 3 L12 20 M2 20 L16 11.5 M22 20 L6 11.5" stroke="currentColor" stroke-width="1.3"/><circle cx="11.3" cy="14.3" r="2"/></svg>',
       };
-      function tmChoice({ onclick, icon, iconClass, name, desc, steps }) {
+      function tmChoice({ onclick, icon, iconClass, name, desc, steps, doneBadge, isDone }) {
+        const hasBadges = steps || doneBadge;
         return `
-            <button class="tutorial-choice" onclick="${onclick}">
+            <button class="tutorial-choice${isDone ? " is-done" : ""}" onclick="${onclick}">
                 <span class="tutorial-icon ${iconClass}">${TM_ICONS[icon]}</span>
                 <span class="tm-text">
                     <span class="tutorial-name">${name}</span>
                     ${desc ? `<span class="tutorial-desc">${desc}</span>` : ""}
-                    ${steps ? `<span class="tm-steps">${steps} Schritte</span>` : ""}
+                    ${
+                      hasBadges
+                        ? `<span class="tm-badges">
+                             ${steps ? `<span class="tm-steps">${steps} Schritte</span>` : ""}
+                             ${doneBadge ? `<span class="tm-done-badge">${doneBadge}</span>` : ""}
+                           </span>`
+                        : ""
+                    }
                 </span>
                 <span class="tm-chevron">›</span>
             </button>`;
@@ -7936,8 +8828,20 @@
         document.body.appendChild(overlay);
       }
       function showTutorialMenu() {
-        const topic = (key, icon, name, desc) =>
-          tmChoice({ onclick: `showVariantMenu('${key}')`, icon, iconClass: "ic-topic", name, desc });
+        const done = getDoneTutorials();
+        const topic = (key, icon, name, desc) => {
+          const items = (TUTORIAL_VARIANTS[key]?.items || []).filter((it) => tutorials[it.id]);
+          const cnt = items.filter((it) => done.has(it.id)).length;
+          return tmChoice({
+            onclick: `showVariantMenu('${key}')`,
+            icon,
+            iconClass: "ic-topic",
+            name,
+            desc,
+            doneBadge: cnt > 0 ? `${cnt}/${items.length} ✓` : "",
+            isDone: items.length > 0 && cnt === items.length,
+          });
+        };
         const tool = (id, icon, iconClass, name, desc) =>
           tmChoice({
             onclick: `startTutorial('${id}');this.closest('.tutorial-menu-overlay').remove()`,
@@ -7946,6 +8850,8 @@
             name,
             desc,
             steps: tutorials[id].steps.length,
+            doneBadge: done.has(id) ? "✓ Geschafft" : "",
+            isDone: done.has(id),
           });
         openTutorialMenu(
           "Anleitung wählen",
@@ -7958,6 +8864,7 @@
            ${tool("seitenhalbierende-gd", "sh", "ic-topic", "Seitenhalbierende", "Von einer Ecke zur Mitte der gegenüberliegenden Seite – mit dem Geodreieck")}
            ${topic("lot", "lot", "Lot fällen", "Senkrechte von einem Punkt auf eine Gerade")}
            <div class="tm-section">Dreieckskonstruktionen</div>
+           ${topic("dk", "dk", "Dreieck konstruieren (SSS, SWS, WSW)", "Dreiecke aus Seiten und Winkeln exakt konstruieren")}
            ${topic("uk", "uk", "Umkreis", "Kreis durch alle drei Ecken")}
            ${topic("ik", "ik", "Inkreis", "Kreis, der alle drei Seiten berührt")}
            ${tool("schwerpunkt-gd", "sp", "ic-topic", "Schwerpunkt", "Alle drei Seitenhalbierenden – Schwerpunkt S")}`,
@@ -7967,6 +8874,15 @@
       // Neue Variante: hier einen Eintrag ergänzen – die Schrittzahl wird gezählt.
       // icon: "gd" | "compass" | "tool" (Symbol und Farbe wie in der Werkzeugleiste)
       const TUTORIAL_VARIANTS = {
+        dk: {
+          title: "Dreieck konstruieren",
+          intro: "Ein Dreieck ist eindeutig festgelegt, wenn drei passende Bestimmungsstücke gegeben sind (Kongruenzsätze SSS, SWS und WSW).",
+          items: [
+            { id: "dreieck-sss", icon: "compass", name: "Aus drei Seiten (SSS)", desc: "c = 6 cm, b = 4 cm, a = 5 cm – mit Geodreieck und Zirkel" },
+            { id: "dreieck-sws", icon: "gd", name: "Zwei Seiten & eingeschlossener Winkel (SWS)", desc: "c = 6 cm, α = 50°, b = 4,5 cm – mit dem Geodreieck" },
+            { id: "dreieck-wsw", icon: "gd", name: "Eine Seite & zwei anliegende Winkel (WSW)", desc: "c = 6 cm, α = 45°, β = 60° – Schnittpunkt der Schenkel" },
+          ],
+        },
         ms: {
           title: "Mittelsenkrechte",
           intro: "Die Mittelsenkrechte steht senkrecht auf der Strecke und geht durch ihre Mitte.",
@@ -8014,6 +8930,7 @@
       function showVariantMenu(key) {
         const v = TUTORIAL_VARIANTS[key];
         if (!v) return;
+        const done = getDoneTutorials();
         const buttons = v.items
           .filter((it) => tutorials[it.id])
           .map((it) =>
@@ -8024,6 +8941,8 @@
               name: it.name,
               desc: it.desc,
               steps: tutorials[it.id].steps.length,
+              doneBadge: done.has(it.id) ? "✓ Geschafft" : "",
+              isDone: done.has(it.id),
             }),
           )
           .join("");
@@ -8095,6 +9014,7 @@
         drawHelpers = false;
         currentTutorial = null;
         currentTutorialId = null;
+        syncPillHintChip(null);
         updateToolLocks();
       }
       function startValidationCheck() {
@@ -8147,6 +9067,7 @@
             if (navigator.vibrate) navigator.vibrate(50);
             renderTutorialProgress();
           }
+          syncPillHintChip(null);
           setStepStatus(
             `<span class="status-complete">✓ Fertig!${msg ? ` <span class="status-msg">${msg}</span>` : ""}</span>`,
           );
@@ -8161,6 +9082,7 @@
           renderTutorialProgress();
         }
         if (dot) dot.title = hint ? hint : "Warte auf Aktion …";
+        syncPillHintChip(hint);
         setStepStatus(
           hint
             ? `<span class="status-hint">💡 ${hint}</span>`
@@ -8203,6 +9125,8 @@
           if (isCompassVisible) toggleCompass();
           setTool(step.autoTool);
         }
+        flushElementStamps();
+        tutorialState._uiStepStart = actionSeq;
         document.getElementById("tutorial-content").innerHTML = `
    <div class="tutorial-step active">
      <div class="step-header">
@@ -8233,12 +9157,38 @@
       }
 
       function completeTutorial() {
-        if (!stepValidated) return;
-        hintBanner.textContent = "🎉 Tutorial abgeschlossen!";
-        hintBanner.style.background = "";
-        hintBanner.classList.add("visible");
-        setTimeout(() => hintBanner.classList.remove("visible"), 3000);
+        if (!stepValidated || !currentTutorial) return;
+        const doneTitle = currentTutorial.title;
+        const merksatz = currentTutorial.merksatz || "";
+        markTutorialDone(currentTutorialId);
         closeTutorial();
+        openTutorialMenu(
+          "Anleitung geschafft!",
+          `<div class="complete-hero">
+             <div class="complete-badge-circle">✓</div>
+             <h3>Stark gemacht!</h3>
+             <p>${doneTitle}</p>
+           </div>
+           ${
+             merksatz
+               ? `<div class="merksatz-box">
+                    <span class="merksatz-label">📘 Merksatz fürs Schulheft</span>
+                    ${merksatz}
+                  </div>`
+               : ""
+           }
+           <div class="complete-actions">
+             <button class="tutorial-btn primary" onclick="this.closest('.tutorial-menu-overlay').remove(); exportPNG();">
+               📥 Als Bild speichern (PNG)
+             </button>
+             <button class="tutorial-btn secondary" onclick="showTutorialMenu()">
+               🎓 Weitere Anleitung wählen
+             </button>
+             <button class="tutorial-btn secondary" onclick="this.closest('.tutorial-menu-overlay').remove()">
+               ✏️ Frei weiterzeichnen
+             </button>
+           </div>`,
+        );
       }
       function tutorialNext() {
         if (currentTutorial && stepValidated) {
@@ -8848,6 +9798,24 @@
           S: A,
           legs: [B],
           rays: [base + rad, base - rad].map((a) => ({ x: Math.cos(a), y: Math.sin(a) })),
+          label: `rastet ein: ${deg}°`,
+        };
+      }
+      // angleSnap für zweiten Innenwinkel (z. B. WSW bei B): nur auf derselben Seite von AB wie refPt
+      function angleAtSameSideSnap(V, otherEnd, refPt, deg) {
+        if (!V || !otherEnd || !refPt) return null;
+        const base = Math.atan2(otherEnd.y - V.y, otherEnd.x - V.x);
+        const rad = (deg * Math.PI) / 180;
+        const side = (P) =>
+          (otherEnd.x - V.x) * (P.y - V.y) - (otherEnd.y - V.y) * (P.x - V.x);
+        const refS = side(refPt);
+        const rays = [base + rad, base - rad]
+          .map((a) => ({ x: Math.cos(a), y: Math.sin(a) }))
+          .filter((u) => side({ x: V.x + u.x * 40, y: V.y + u.y * 40 }) * refS > 0);
+        return {
+          S: V,
+          legs: [otherEnd],
+          rays,
           label: `rastet ein: ${deg}°`,
         };
       }
@@ -9884,6 +10852,7 @@
         if (
           e.target.closest("#toolbar") ||
           e.target.closest("#top-floating-bar") ||
+          e.target.closest("#pill-hint-chip") ||
           e.target.closest(".dropdown-menu") ||
           e.target.closest("#tutorial-panel") ||
           e.target.closest("#compass-ui") ||
@@ -10193,6 +11162,10 @@
           interact.tempEl.remove();
         interact.mode = null;
         resetInteraction();
+        if (currentTutorial) {
+          flushElementStamps();
+          checkCurrentStep();
+        }
       }
 
       let lastTap = { time: 0, label: null };
