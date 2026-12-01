@@ -2031,8 +2031,13 @@
         body.tutorial-active #btn-tutorial {
           display: none;
         }
+        /* Platz links: Rand 12 + ☰ 44 + Abstand 8; rechts: Abstand 8 + Zurück/Vor 92 + Rand 12
+           → 176px, plus 8px Luft. Sonst wird „Vor“ am rechten Rand abgeschnitten. */
         #tutorial-pill {
-          max-width: calc(100vw - 156px);
+          min-width: 0;
+          max-width: calc(
+            100vw - 184px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)
+          );
         }
         .compass-ui-pro {
           padding: 6px 10px 6px 12px;
@@ -2064,6 +2069,12 @@
         }
       }
 
+      /* Gelber Zwischen-Tipp und schwarze Kurzmeldung liegen an derselben Stelle:
+         solange die Kurzmeldung zu sehen ist, den Zwischen-Tipp ausblenden */
+      body:has(.hint-banner.visible) #pill-hint-chip.visible {
+        display: none;
+      }
+
       @media (max-width: 390px) {
         #toolbar .btn {
           width: 40px;
@@ -2078,6 +2089,19 @@
         #pill-next-btn {
           width: 32px;
           padding: 0;
+        }
+      }
+
+      /* Sehr kleine Handys (z. B. 320px): 7 Knöpfe à 40px passen nicht ins Dock,
+         „⋯ Mehr“ würde abgeschnitten */
+      @media (max-width: 340px) {
+        #toolbar {
+          padding: 5px 6px;
+          gap: 2px;
+        }
+        #toolbar .btn {
+          width: 36px;
+          height: 40px;
         }
       }
     </style>
@@ -2489,7 +2513,7 @@
             stroke-dasharray="3 2"
           />
         </svg>
-        <span>Winkel einzeichnen</span><kbd>W</kbd>
+        <span>Winkel einzeichnen</span>
       </button>
       <button
         class="dropdown-item"
@@ -2511,7 +2535,7 @@
             stroke-width="2"
           />
         </svg>
-        <span>Strecke messen</span><kbd>M</kbd>
+        <span>Strecke messen</span>
       </button>
       <button
         class="dropdown-item"
@@ -2529,7 +2553,7 @@
             stroke-width="2"
           />
         </svg>
-        <span>Winkel messen</span><kbd>G</kbd>
+        <span>Winkel messen</span>
       </button>
     </div>
 
@@ -7048,10 +7072,12 @@
             g.seg(C_wsw, rayA_end, "faint");
             g.seg(C_wsw, rayB_end, "faint");
             g.tri(A, B, C_wsw);
-            g.angleArc(A, B, C_wsw, 24, "green");
-            g.angleArc(B, A, C_wsw, 24, "green");
-            g.text(IG.dir(A, -21, 37), "45°", "#2E7D32", "start");
-            g.text(IG.dir(B, -150, 37), "60°", "#2E7D32", "end");
+            // Winkelbögen klein halten und Beschriftung dicht an die Ecken,
+            // sonst treffen sich "45°" und "60°" in der Mitte der kurzen Seite c
+            g.angleArc(A, B, C_wsw, 16, "green");
+            g.angleArc(B, A, C_wsw, 16, "green");
+            g.text(IG.dir(A, -14, 21), "45°", "#2E7D32", "start");
+            g.text(IG.dir(B, -166, 21), "60°", "#2E7D32", "end");
             g.text(IG.P((A.x + B.x) / 2, A.y + 17), "c = 6 cm", "#555");
             ptsAB(g);
             g.pt(C_wsw, "C", "o");
