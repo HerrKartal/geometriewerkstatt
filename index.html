@@ -5481,6 +5481,112 @@
       }
 
       // =====================================================================
+      // PRÜF-BAUSTEINE für PARALLELEN
+      // ---------------------------------------------------------------------
+      //   stepLineG()                        Gerade g (Stift, ≥ 6 cm) → T().g
+      //   stepLineAndNearPoint()             g + Punkt P (1,5 … 4 cm daneben)
+      //   stepGdParallelPlace(g, P, cm)      Geodreieck parallel zu g; Kante durch P
+      //                                      bzw. g genau auf der Hilfslinie cm
+      //   stepGdParallelLine(g, {P, cm, other})  Parallele gezeichnet
+      //                                      (other: Seite der ersten Parallele)
+      // =====================================================================
+      const midOf = (l) => ({ x: (l.x1 + l.x2) / 2, y: (l.y1 + l.y2) / 2 });
+      // Seite von Q bezüglich der Geraden g (+1 / −1)
+      const sideOf = (g, Q) => Math.sign((g.x2 - g.x1) * (Q.y - g.y1) - (g.y2 - g.y1) * (Q.x - g.x1));
+      function stepLineG() {
+        const lines = Tut.fresh(Geo.lines());
+        if (!lines.length)
+          return gd.visible
+            ? Tut.fail("Zeichne mit dem Stift an der langen Kante eine Gerade g, mindestens 6 cm lang.")
+            : Tut.fail(GD_HINT_SHOW);
+        const made = lines.filter(Tut.gdMade);
+        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        const g = made.filter((l) => l.len >= cmToPx(5.9)).pop();
+        if (!g) return Tut.fail("Die Gerade g ist zu kurz – zeichne sie mindestens 6 cm lang.");
+        T().g = { x1: g.x1, y1: g.y1, x2: g.x2, y2: g.y2, p1: g.p1, p2: g.p2 };
+        return Tut.ok(`g ist ${fmtCm1(g.len)} cm lang`);
+      }
+      function stepLineAndNearPoint() {
+        const res = stepLineAndPoint();
+        if (!res || !res.ok) return res;
+        const t = T();
+        if (distToLine(t.P, t.g) > cmToPx(4))
+          return Tut.fail(
+            "P ist zu weit von g entfernt. Setze P höchstens 4 cm neben g – so weit reichen die Hilfslinien des Geodreiecks.",
+          );
+        return res;
+      }
+      function stepGdParallelPlace(g, P, cm) {
+        if (!g) return false;
+        if (!gd.visible) return Tut.fail(GD_HINT_SHOW);
+        if (P) {
+          const l = gdToLocal(P);
+          if (Math.abs(l.y) > 1 || l.x < GD_LEFT || l.x > GD_RIGHT)
+            return Tut.fail("Lege den Nullpunkt des Geodreiecks auf P – er rastet dort ein.");
+        }
+        if (gdAngleTo(g.p1, g.p2) > 0.3)
+          return Tut.fail(
+            P
+              ? "Drehe das Geodreieck um P, bis die Hilfslinien genau parallel zu g liegen – es rastet ein."
+              : "Schiebe das Geodreieck über g und drehe es, bis g genau parallel zu den Hilfslinien liegt – es rastet ein.",
+          );
+        const dist = -(gdToLocal(g.p1).y + gdToLocal(g.p2).y) / 2;
+        if (cm && Math.abs(dist) < cmToPx(0.3))
+          return Tut.fail(`Die lange Kante liegt auf g. Schiebe das Geodreieck, bis g auf der Hilfslinie ${cm} liegt.`);
+        if (dist < 0 || !gdLinesUnder().some((l) => Math.abs(distToLine(l.p1, g)) < 1 && Math.abs(distToLine(l.p2, g)) < 1))
+          return Tut.fail(
+            "Die Spitze des Geodreiecks muss zu g zeigen: g muss unter dem Geodreieck bei den Hilfslinien liegen.",
+          );
+        if (cm && Math.abs(dist - cmToPx(cm)) > 1)
+          return Tut.fail(
+            `g liegt bei ${fmtCm1(dist)} cm. Schiebe das Geodreieck, bis g genau auf der Hilfslinie ${cm} liegt – es rastet ein.`,
+          );
+        if (!Tut.gdTouched()) return Tut.fail("Lege das Geodreieck jetzt an – verschiebe oder drehe es.");
+        return Tut.ok(`parallel zu g – Abstand ${fmtCm1(dist)} cm`);
+      }
+      function stepGdParallelLine(g, { P = null, cm = 0, other = 0 } = {}) {
+        if (!g) return false;
+        const fresh = Tut.fresh(Geo.lines());
+        if (!fresh.length) return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
+        const made = fresh.filter(Tut.gdMade);
+        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        const par = made.filter((l) => Geo.angleBetween(l, g) <= 0.5);
+        if (!par.length)
+          return Tut.fail(
+            "Deine Linie ist nicht parallel zu g. Mach sie rückgängig (Zurück) und lege das Geodreieck neu an: g genau parallel zu den Hilfslinien.",
+          );
+        const long = par.filter((l) => l.len >= cmToPx(3.9));
+        if (!long.length) return Tut.fail("Zeichne die Parallele länger – mindestens 4 cm.");
+        if (P) {
+          const on = long.filter((l) => distToLine(P, l) <= LINE_EXACT);
+          if (!on.length)
+            return Tut.fail(
+              "Deine Linie ist parallel zu g, geht aber nicht durch P. Mach sie rückgängig: Nullpunkt auf P, Hilfslinien parallel zu g – dann zeichnen.",
+            );
+          if (!on.some((l) => Geo.distToSegment(P, l) <= 6))
+            return Tut.fail("Zeichne die Parallele so, dass sie durch P hindurchgeht.");
+          return Tut.ok(`Parallele durch P – Abstand zu g: ${fmtCm1(distToLine(P, g))} cm`);
+        }
+        const fit = long.filter((l) => Math.abs(distToLine(midOf(l), g) - cmToPx(cm)) <= 2);
+        if (!fit.length) {
+          const d = distToLine(midOf(long[long.length - 1]), g);
+          return Tut.fail(
+            `Deine Parallele ist ${fmtCm1(d)} cm von g entfernt – sie soll genau ${cm} cm entfernt sein. Mach sie rückgängig und lege g genau auf die Hilfslinie ${cm}.`,
+          );
+        }
+        let l = fit[fit.length - 1];
+        if (other) {
+          l = fit.find((q) => sideOf(g, midOf(q)) === -other);
+          if (!l)
+            return Tut.fail(
+              "Diese Parallele liegt auf derselben Seite wie die erste. Zeichne die zweite auf der anderen Seite von g.",
+            );
+        }
+        else T().side1 = sideOf(g, midOf(l)); // Seite der ersten Parallele merken
+        return Tut.ok(`parallel zu g – Abstand ${fmtCm1(distToLine(midOf(l), g))} cm`);
+      }
+
+      // =====================================================================
       // PRÜF-BAUSTEINE für DREIECK KONSTRUIEREN (SSS, SWS, WSW)
       // =====================================================================
       function stepSssArcA(cmB, cmA) {
@@ -5914,7 +6020,9 @@
           // (Grad, wie gd.rot), h = halbe Länge der langen Kante.
           // Es wird nur zum Teil k (0..1, um den Nullpunkt) in den Bildausschnitt
           // eingerechnet, der Rest wird abgeschnitten.
-          gd(Z, rot, h = 110, k = 0) {
+          // help: Hilfslinien parallel zur Kante zeigen (true) bzw. zusätzlich
+          // die Hilfslinie bei „help“ cm grün hervorheben (Zahl)
+          gd(Z, rot, h = 110, k = 0, help = 0) {
             const a = (rot * Math.PI) / 180,
               c = Math.cos(a),
               sn = Math.sin(a);
@@ -5927,6 +6035,27 @@
             parts.push(
               `<polygon points="${pts}" fill="rgba(222,238,255,0.75)" stroke="#78909c" stroke-width="1.2" stroke-linejoin="round"/>`,
             );
+            if (help) {
+              const cmU = h / 8;
+              const row = (yy) => {
+                const w = h - yy - 3;
+                const q1 = W(-w, -yy),
+                  q2 = W(w, -yy);
+                return `M ${f(q1.x)} ${f(q1.y)} L ${f(q2.x)} ${f(q2.y)} `;
+              };
+              let hl = "";
+              for (let i = 1; i <= 8; i++) hl += row(i * 0.5 * cmU);
+              parts.push(`<path d="${hl}" stroke="#90a4ae" stroke-width="0.7"/>`);
+              if (typeof help === "number") {
+                parts.push(
+                  `<path d="${row(help * cmU)}" stroke="rgba(67,160,71,0.45)" stroke-width="7" stroke-linecap="round"/>`,
+                );
+                const tp = W(-0.6 * cmU, -help * cmU);
+                labels.push(
+                  `<text x="${f(tp.x)}" y="${f(tp.y - 4)}" font-family="Segoe UI, Arial, sans-serif" font-size="13" font-weight="700" fill="#2E7D32" stroke="#eef5ff" stroke-width="3" paint-order="stroke" text-anchor="middle">${help}</text>`,
+                );
+              }
+            }
             // gelbe Gradskala
             const r = h * 0.62,
               p1 = W(r, 0),
@@ -7098,6 +7227,69 @@
             g.pt(H, "H", "ur");
           }),
         ];
+      })();
+
+      // ---------- Bilder: Parallele (Maßstab: 1 cm = h / 8) ----------
+      const ILL_PA = (() => {
+        const h = 110,
+          cm = h / 8;
+        const G1 = IG.P(20, 130), G2 = IG.P(250, 130);
+        const gLine = (g, s = "base") => {
+          g.seg(G1, G2, s);
+          g.label(G2, "g", "or", "#333");
+        };
+        // Parallele im Abstand 3 cm: oben (y − 3 cm) und unten (y + 3 cm)
+        const yo = G1.y - 3 * cm, yu = G1.y + 3 * cm;
+        const Zo = IG.P(135, yo), Zu = IG.P(135, yu);
+        const parO = (g, s) => g.seg(IG.P(40, yo), IG.P(230, yo), s);
+        const parU = (g, s) => g.seg(IG.P(40, yu), IG.P(230, yu), s);
+        const dimAt = (g, x, y1, y2) => {
+          g.dim(IG.P(x, y1), IG.P(x, y2), "green");
+          g.text(IG.P(x + 6, (y1 + y2) / 2 + 4), "3 cm", "#2E7D32", "start");
+        };
+        // Parallele durch P (P liegt 3,4 cm über g)
+        const P = IG.P(120, G1.y - 3.4 * cm);
+        const pP = (g) => g.pt(P, "P", "or");
+        return {
+          abstand: [
+            illu((g) => gLine(g, "new")),
+            illu((g) => {
+              g.gd(Zo, 180, h, [0.25, 0.25, 0.6], 3);
+              gLine(g);
+            }),
+            illu((g) => {
+              g.gd(Zo, 180, h, [0.25, 0.25, 0.6], 3);
+              gLine(g);
+              parO(g, "new");
+            }),
+            illu((g) => {
+              g.gd(Zu, 0, h, [0.3, 0.3, 0], 3);
+              gLine(g);
+              parO(g);
+              parU(g, "new");
+              dimAt(g, 215, yo, G1.y);
+              dimAt(g, 215, G1.y, yu);
+            }),
+          ],
+          punkt: [
+            illu((g) => {
+              gLine(g, "new");
+              pP(g);
+            }),
+            illu((g) => {
+              g.gd(P, 180, h, [0.25, 0.25, 0.6], true);
+              g.mark(P, "green");
+              gLine(g);
+              pP(g);
+            }),
+            illu((g) => {
+              g.gd(P, 180, h, [0.25, 0.25, 0.6], true);
+              gLine(g);
+              g.seg(IG.P(30, P.y), IG.P(230, P.y), "new");
+              pP(g);
+            }),
+          ],
+        };
       })();
 
       // ---------- Bilder: Dreieck konstruieren (SSS, SWS, WSW) ----------
@@ -8537,6 +8729,80 @@
           ],
         },
 
+        "parallele-abstand": {
+          title: "Parallele im Abstand 3 cm",
+          merksatz:
+            "Parallele Geraden haben überall den gleichen Abstand. Zu einer Geraden g gibt es zwei Parallelen im Abstand 3 cm – auf jeder Seite eine. Mit den Hilfslinien des Geodreiecks zeichnest du sie direkt.",
+          steps: [
+            {
+              title: "Gerade g zeichnen",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der langen Kante des Geodreiecks eine Gerade <strong>g</strong> (mindestens 6 cm). Lass oben und unten Platz.`,
+              hint: "Die Parallelen kommen gleich auf beide Seiten von g.",
+              illustration: ILL_PA.abstand[0],
+              autoTool: "pen",
+              validate: () => stepLineG(),
+            },
+            {
+              title: "Hilfslinie 3 auf g legen",
+              description:
+                "Schiebe das Geodreieck über g und drehe es, bis g <strong>parallel zu den Hilfslinien</strong> liegt – es rastet ein. Schiebe es dann, bis g genau auf der <strong>Hilfslinie 3</strong> liegt. Die lange Kante ist jetzt <strong>3 cm</strong> von g entfernt.",
+              hint: "Beim Schieben zeigt die Anzeige „parallel ✓ · Abstand …“.",
+              illustration: ILL_PA.abstand[1],
+              autoTool: "select",
+              validate: () => stepGdParallelPlace(T().g, null, 3),
+            },
+            {
+              title: "Parallele zeichnen",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der langen Kante eine Linie, mindestens 4 cm lang. Das ist die Parallele zu g im Abstand 3 cm.`,
+              hint: "Parallel heißt: Die Linien schneiden sich nie.",
+              illustration: ILL_PA.abstand[2],
+              autoTool: "pen",
+              validate: () => stepGdParallelLine(T().g, { cm: 3 }),
+            },
+            {
+              title: "Zweite Parallele",
+              description: `Es gibt noch eine zweite Parallele im Abstand 3 cm – auf der <strong>anderen Seite</strong> von g. Lege das Geodreieck dort an (Hilfslinie 3 auf g, die Spitze zeigt zu g) und zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen}.`,
+              hint: "🎉 Beide Parallelen sind genau 3 cm von g entfernt.",
+              illustration: ILL_PA.abstand[3],
+              autoTool: "pen",
+              validate: () => stepGdParallelLine(T().g, { cm: 3, other: T().side1 }),
+            },
+          ],
+        },
+
+        "parallele-punkt": {
+          title: "Parallele durch einen Punkt",
+          merksatz:
+            "Durch einen Punkt P gibt es genau eine Parallele zu g. Lege den Nullpunkt auf P und drehe das Geodreieck, bis die Hilfslinien parallel zu g liegen – dann an der langen Kante zeichnen.",
+          steps: [
+            {
+              title: "Gerade g und Punkt P",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} eine Gerade <strong>g</strong> (mindestens 6 cm). Setze dann mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} einen Punkt <strong>P</strong> neben die Gerade – 1,5 bis 4 cm entfernt.`,
+              hint: "Die Hilfslinien des Geodreiecks reichen bis 4 cm.",
+              illustration: ILL_PA.punkt[0],
+              autoTool: "pen",
+              validate: () => stepLineAndNearPoint(),
+            },
+            {
+              title: "Geodreieck anlegen",
+              description:
+                "Lege den <strong>Nullpunkt</strong> des Geodreiecks auf <strong>P</strong> – er rastet ein. Die Spitze zeigt zu g. Drehe das Geodreieck, bis die <strong>Hilfslinien genau parallel zu g</strong> liegen – es rastet ein.",
+              hint: "g liegt dann auf einer Hilfslinie oder genau parallel zwischen zwei Hilfslinien.",
+              illustration: ILL_PA.punkt[1],
+              autoTool: "select",
+              validate: () => stepGdParallelPlace(T().g, T().P),
+            },
+            {
+              title: "Parallele durch P zeichnen",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der langen Kante eine Linie durch <strong>P</strong>, mindestens 4 cm lang.`,
+              hint: "🎉 Die Parallele hat überall den gleichen Abstand zu g.",
+              illustration: ILL_PA.punkt[2],
+              autoTool: "pen",
+              validate: () => stepGdParallelLine(T().g, { P: T().P }),
+            },
+          ],
+        },
+
         "umkreis-gd": {
           title: "Umkreis – Mittelsenkrechten mit dem Geodreieck",
           merksatz:
@@ -9084,6 +9350,7 @@
         sh: '<svg viewBox="0 0 24 24"><path d="M2 20 L22 20 L9 4 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4 L12 20" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3,2"/><circle cx="12" cy="20" r="1.8"/></svg>',
         lot: '<svg viewBox="0 0 24 24"><path d="M2 19 L22 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 5 L12 19" stroke="currentColor" stroke-width="2" stroke-dasharray="3,2"/><path d="M12 15h4v4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="5" r="2.2"/></svg>',
         sp: '<svg viewBox="0 0 24 24"><path d="M2 20 L22 20 L10 3 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 3 L12 20 M2 20 L16 11.5 M22 20 L6 11.5" stroke="currentColor" stroke-width="1.3"/><circle cx="11.3" cy="14.3" r="2"/></svg>',
+        pa: '<svg viewBox="0 0 24 24"><path d="M2 8 L22 8 M2 18 L22 18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M17 9.5v7" stroke="currentColor" stroke-width="1.3" stroke-dasharray="2,1.5"/><circle cx="8" cy="8" r="2.2"/></svg>',
         hh: '<svg viewBox="0 0 24 24"><path d="M2 20 L22 20 L10 3 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 5 L10 20" stroke="currentColor" stroke-width="2" stroke-dasharray="3,2"/><path d="M10 16h4v4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="3" r="2"/></svg>',
       };
       function tmChoice({ onclick, icon, iconClass, name, desc, steps, doneBadge, isDone }) {
@@ -9164,6 +9431,7 @@
            ${topic("wh", "wh", "Winkelhalbierende", "Einen Winkel in zwei gleiche Teile teilen")}
            ${tool("seitenhalbierende-gd", "sh", "ic-topic", "Seitenhalbierende", "Von einer Ecke zur Mitte der gegenüberliegenden Seite – mit dem Geodreieck")}
            ${topic("lot", "lot", "Lot fällen", "Senkrechte von einem Punkt auf eine Gerade")}
+           ${topic("pa", "pa", "Parallele", "Parallele zeichnen – im Abstand oder durch einen Punkt")}
            <div class="tm-section">Dreieckskonstruktionen</div>
            ${topic("dk", "dk", "Dreieck konstruieren (SSS, SWS, WSW)", "Dreiecke aus Seiten und Winkeln exakt konstruieren")}
            ${topic("uk", "uk", "Umkreis", "Kreis durch alle drei Ecken")}
@@ -9207,6 +9475,14 @@
           items: [
             { id: "lot-gd", icon: "gd", name: "Mit dem Geodreieck", desc: "Mittellinie auf g, Kante durch P" },
             { id: "lot", icon: "compass", name: "Mit dem Zirkel", desc: "Kreisbögen – Linie mit dem Geodreieck" },
+          ],
+        },
+        pa: {
+          title: "Parallele",
+          intro: "Parallele Geraden schneiden sich nie und haben überall den gleichen Abstand. Das Geodreieck hat dafür Hilfslinien parallel zur langen Kante.",
+          items: [
+            { id: "parallele-abstand", icon: "gd", name: "Im Abstand 3 cm", desc: "Hilfslinie 3 auf g legen – beide Parallelen zeichnen" },
+            { id: "parallele-punkt", icon: "gd", name: "Durch einen Punkt P", desc: "Nullpunkt auf P, Hilfslinien parallel zu g" },
           ],
         },
         uk: {
@@ -9727,7 +10003,7 @@
       }
       // Text für die Anzeige beim Verschieben/Drehen
       function gdStatusText() {
-        const base = gdAngleText();
+        const base = gdAngleText() || gdParallelText();
         if (!gdTwoPoint) return base;
         return "Kante durch 2 Punkte ✓" + (base && base !== "an der Linie ✓" ? " · " + base : "");
       }
@@ -9805,6 +10081,83 @@
         hideBubble();
       }
 
+      // ---- Parallelen: Hilfslinien des Geodreiecks ----
+      // Die Grafik hat Hilfslinien parallel zur langen Kante alle 0,5 cm bis 4 cm.
+      // Liegt eine gezeichnete Linie unter dem Geodreieck (im Körper), kann das
+      // Geodreieck parallel dazu einrasten (Drehen) und beim Schieben die Linie
+      // genau auf eine Hilfslinie legen bzw. die Kante durch einen Punkt legen.
+      const GD_HELP_STEP = 0.5 * GD_CM,
+        GD_HELP_COUNT = 8; // 0,5 cm … 4 cm
+      function gdLinesUnder() {
+        const res = [];
+        for (const l of Geo.lines()) {
+          if (l.len < GD_CM) continue;
+          for (let i = 0; i <= 24; i++) {
+            const p = { x: l.x1 + ((l.x2 - l.x1) * i) / 24, y: l.y1 + ((l.y2 - l.y1) * i) / 24 };
+            if (gdInsideLocal(gdToLocal(p), -2)) {
+              res.push(l);
+              break;
+            }
+          }
+        }
+        return res;
+      }
+      // Abweichung (Grad, −90..90) der Linie von der Richtung der langen Kante
+      function gdLineDiff(l) {
+        const ang = (Math.atan2(l.y2 - l.y1, l.x2 - l.x1) * 180) / Math.PI;
+        return ((((ang - gd.rot) % 180) + 270) % 180) - 90;
+      }
+      // Linien unter dem Geodreieck, die genau parallel zur Kante liegen
+      // → [{l, dist}] (dist = Abstand zur langen Kante, App-Einheiten)
+      function gdParallelLines() {
+        return gdLinesUnder()
+          .filter((l) => Math.abs(gdLineDiff(l)) < 0.1)
+          .map((l) => ({ l, dist: -(gdToLocal(l.p1).y + gdToLocal(l.p2).y) / 2 }))
+          .filter((r) => r.dist > 1);
+      }
+      // Schieben, während das Geodreieck parallel zu einer Linie liegt:
+      // Kante durch einen nahen Punkt, sonst Linie genau auf eine Hilfslinie.
+      // Liefert den neuen Nullpunkt oder null.
+      function gdSnapParallel(x, y) {
+        const old = { x: gd.x, y: gd.y };
+        gd.x = x;
+        gd.y = y;
+        let res = null;
+        const par = gdParallelLines();
+        if (par.length) {
+          const tol = gdTol();
+          let shift = null;
+          for (const q of Geo.points()) {
+            const l = gdToLocal(q);
+            if (
+              Math.abs(l.y) < tol &&
+              l.x >= GD_LEFT &&
+              l.x <= GD_RIGHT &&
+              (shift === null || Math.abs(l.y) < Math.abs(shift))
+            )
+              shift = l.y;
+          }
+          if (shift === null)
+            for (const { dist } of par) {
+              const k = Math.round(dist / GD_HELP_STEP);
+              if (k < 1 || k > GD_HELP_COUNT) continue;
+              const s = k * GD_HELP_STEP - dist; // lokal: Linie liegt bei y = −dist
+              if (Math.abs(s) < tol && (shift === null || Math.abs(s) < Math.abs(shift))) shift = s;
+            }
+          if (shift !== null) res = gdToWorld(0, shift);
+        }
+        gd.x = old.x;
+        gd.y = old.y;
+        return res;
+      }
+      // Anzeige: „parallel ✓ · Abstand 3,0 cm“ (nächste parallele Linie)
+      function gdParallelText() {
+        const par = gdParallelLines();
+        if (!par.length) return null;
+        const d = Math.min(...par.map((r) => r.dist));
+        return `parallel ✓ · Abstand ${gdFmtCm(d)} cm`;
+      }
+
       // Nullpunkt beim Verschieben: auf Punkte/Schnittpunkte, sonst auf Linien
       // gdZeroMode = "perp", wenn die Mittellinie auf einer Linie liegt (Lot)
       let gdZeroMode = null,
@@ -9870,6 +10223,12 @@
             return res;
           }
           return p;
+        }
+        // Parallel zu einer Linie unter dem Geodreieck → Hilfslinie / Punkt
+        const par = gdSnapParallel(x, y);
+        if (par) {
+          gdZeroMode = "parallel";
+          return par;
         }
         return { x, y };
       }
@@ -9960,6 +10319,13 @@
           }
         }
         if (pick) return rot - (pick.phi - pick.target);
+        // Linie unter dem Geodreieck fast parallel zur Kante → genau parallel
+        let par = null;
+        for (const l of gdLinesUnder()) {
+          const d = gdLineDiff(l);
+          if (Math.abs(d) < 1.5 && (par === null || Math.abs(d) < Math.abs(par))) par = d;
+        }
+        if (par !== null) return rot + par;
         if (lines.length) {
           const r = lines[0];
           return rot - (r.phi - Math.round(r.phi));
