@@ -5372,6 +5372,115 @@
       }
 
       // =====================================================================
+      // PRÜF-BAUSTEINE für HÖHEN IM DREIECK
+      // ---------------------------------------------------------------------
+      //   stepAcuteTriangle()          Dreieck ABC (Geodreieck), spitzwinklig,
+      //                                Höhen passen an die Kante des Geodreiecks
+      //   stepGdHeightPlace(V, P, Q)   Mittellinie auf PQ, lange Kante durch V
+      //   stepGdHeight(V, P, Q)        Höhe von V auf PQ gezeichnet
+      //   orthocenter(A, B, C)         Höhenschnittpunkt H
+      // =====================================================================
+      const HEIGHT_SIDE = { A: ["B", "C"], B: ["C", "A"], C: ["A", "B"] };
+      const sideLine = (P, Q) => ({ x1: P.x, y1: P.y, x2: Q.x, y2: Q.y, p1: P, p2: Q });
+      function orthocenter(A, B, C) {
+        return IG.hit(C, IG.foot(C, A, B), A, IG.foot(A, B, C));
+      }
+      function stepAcuteTriangle() {
+        const res = stepGdTriangle();
+        if (res !== true) return res;
+        const t = T();
+        const ang = {
+          A: angleAt(t.A, t.B, t.C),
+          B: angleAt(t.B, t.C, t.A),
+          C: angleAt(t.C, t.A, t.B),
+        };
+        const keys = ["A", "B", "C"];
+        const big = keys.reduce((a, b) => (ang[a] >= ang[b] ? a : b));
+        const n = (k) => t[k].name;
+        if (ang[big] > 90.5)
+          return Tut.fail(
+            `Bei ${n(big)} ist der Winkel ${fmtDeg0(ang[big])} groß – das Dreieck ist stumpfwinklig. Hier brauchst du ein spitzwinkliges Dreieck: alle Winkel kleiner als 90°. Mach die Seiten mit „Zurück“ rückgängig und zeichne neu.`,
+          );
+        if (ang[big] >= 89.5)
+          return Tut.fail(
+            `Bei ${n(big)} ist ein rechter Winkel – das Dreieck ist rechtwinklig. Hier brauchst du ein spitzwinkliges Dreieck: alle Winkel kleiner als 90°. Mach die Seiten mit „Zurück“ rückgängig und zeichne neu.`,
+          );
+        if (ang[big] >= 84)
+          return Tut.fail(
+            `Bei ${n(big)} ist der Winkel fast ein rechter Winkel (${fmtDeg0(ang[big])}). Zeichne das Dreieck so, dass alle Winkel deutlich kleiner als 90° sind – mach die Seiten mit „Zurück“ rückgängig.`,
+          );
+        for (const [p, q] of [["A", "B"], ["B", "C"], ["C", "A"]])
+          if (Geo.dist(t[p], t[q]) < cmToPx(3))
+            return Tut.fail(
+              `Die Seite ${n(p)}${n(q)} ist nur ${fmtCm1(Geo.dist(t[p], t[q]))} cm lang. Zeichne alle Seiten mindestens 3 cm lang, damit die Höhen gut zu sehen sind.`,
+            );
+        for (const k of keys) {
+          const [p, q] = HEIGHT_SIDE[k];
+          const hk = Geo.dist(t[k], IG.foot(t[k], t[p], t[q]));
+          if (hk > cmToPx(7.5))
+            return Tut.fail(
+              `Die Höhe von ${n(k)} wäre ${fmtCm1(hk)} cm lang – so weit reicht die Kante des Geodreiecks vom Nullpunkt aus nicht (höchstens 7,5 cm). Zeichne ein kleineres Dreieck.`,
+            );
+        }
+        return Tut.ok(
+          `α = ${fmtDeg0(ang.A)}, β = ${fmtDeg0(ang.B)}, γ = ${fmtDeg0(ang.C)} – alle kleiner als 90°`,
+        );
+      }
+      function stepGdHeightPlace(V, P, Q) {
+        if (!V || !P || !Q) return false;
+        if (!gd.visible) return Tut.fail(GD_HINT_SHOW);
+        const s = `${P.name}${Q.name}`;
+        if (Math.abs(gdAngleTo(P, Q) - 90) > 0.6 || distToLine(gd, sideLine(P, Q)) > 2)
+          return Tut.fail(
+            `Lege den Nullpunkt auf die Seite ${s} und drehe, bis die Mittellinie (von der 0 zur Spitze) genau auf ${s} liegt – die Anzeige zeigt 90°.`,
+          );
+        if (Math.abs(gdToLocal(V).y) > 1)
+          return Tut.fail(
+            `Schiebe das Geodreieck an ${s} entlang, bis die lange Kante durch ${V.name} geht – sie rastet dort ein.`,
+          );
+        if (!Tut.gdTouched()) return Tut.fail("Lege das Geodreieck jetzt an – verschiebe oder drehe es.");
+        return true;
+      }
+      // Höhe von V auf die Seite PQ (Stift am Geodreieck, nur in diesem Schritt
+      // gezeichnete Linien). Eine Höhe einer anderen Ecke wird erkannt.
+      function stepGdHeight(V, P, Q) {
+        const t = T();
+        if (!V || !P || !Q) return false;
+        const fresh = Tut.fresh(Geo.lines());
+        if (!fresh.length) return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
+        const made = fresh.filter(Tut.gdMade);
+        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        const s = `${P.name}${Q.name}`;
+        const isHeight = (l, X, Y, Z) =>
+          distToLine(X, l) <= LINE_EXACT &&
+          Geo.distToSegment(X, l) <= 6 &&
+          Math.abs(90 - Geo.angleBetween(l, sideLine(Y, Z))) <= 0.5;
+        const F = IG.foot(V, P, Q);
+        const through = made.filter((l) => isHeight(l, V, P, Q));
+        if (through.length) {
+          if (!through.some((l) => Geo.distToSegment(F, l) <= 3))
+            return Tut.fail(`Zeichne die Höhe von ${V.name} bis ganz an die Seite ${s}.`);
+          return Tut.ok(`Höhe von ${V.name}: ${fmtCm1(Geo.dist(V, F))} cm – senkrecht auf ${s}`);
+        }
+        for (const k of ["A", "B", "C"]) {
+          const X = t[k];
+          if (!X || X === V) continue;
+          const [y, z] = HEIGHT_SIDE[k];
+          if (made.some((l) => isHeight(l, X, t[y], t[z])))
+            return Tut.fail(
+              `Das ist die Höhe von ${X.name} auf ${t[y].name}${t[z].name}. Gesucht ist hier die Höhe von ${V.name} auf ${s} – mach die Linie rückgängig (Zurück).`,
+            );
+        }
+        if (made.some((l) => distToLine(V, l) <= LINE_EXACT))
+          return Tut.fail(
+            `Deine Linie geht durch ${V.name}, steht aber nicht senkrecht auf ${s}. Mach sie rückgängig: Mittellinie auf ${s}, lange Kante durch ${V.name} – dann zeichnen.`,
+          );
+        return Tut.fail(
+          `Deine Linie ist noch nicht die Höhe: Sie muss durch ${V.name} gehen und senkrecht auf ${s} stehen. Mittellinie auf ${s}, lange Kante durch ${V.name} – dann zeichnen.`,
+        );
+      }
+
+      // =====================================================================
       // PRÜF-BAUSTEINE für DREIECK KONSTRUIEREN (SSS, SWS, WSW)
       // =====================================================================
       function stepSssArcA(cmB, cmA) {
@@ -5595,6 +5704,7 @@
       const ILLU_LABEL_DIR = {
         o: [0, -1], u: [0, 1], l: [-1, 0], r: [1, 0],
         ol: [-0.75, -0.75], or: [0.75, -0.75], ul: [-0.75, 0.75], ur: [0.75, 0.75],
+        c: [0, 0],
       };
       // Geometrie-Hilfen für Illustrationen
       const IG = {
@@ -6903,6 +7013,93 @@
         };
       })();
 
+      // ---------- Bilder: Höhen und Höhenschnittpunkt ----------
+      // Eigenes Dreieck: H liegt etwa in halber Höhe, die Höhen sind gut
+      // unterscheidbar. Geodreieck etwas größer (h = 130), damit die lange
+      // Kante vom Nullpunkt bis zur Ecke reicht (wie in der App höchstens 7,5 cm).
+      const ILL_HH = (() => {
+        const A = IG.P(40, 145), B = IG.P(190, 145), C = IG.P(105, 40);
+        const h = 130;
+        // Höhe von V auf die Seite mit dem Ende E (rechter Winkel / Spitze zu E).
+        // lab: [Anteil von F nach V, Seite der Beschriftung (+1/−1)]
+        const HT = {
+          c: { V: C, F: IG.foot(C, A, B), E: B, lab: [0.2, 1] },
+          a: { V: A, F: IG.foot(A, B, C), E: C, lab: [0.6, -1] },
+          b: { V: B, F: IG.foot(B, C, A), E: C, lab: [0.6, 1] },
+        };
+        const H = orthocenter(A, B, C);
+        const pts = (g) => {
+          g.pt(A, "A", "ul");
+          g.pt(B, "B", "ur");
+          g.pt(C, "C", "o");
+        };
+        const height = (g, k, s = "base") => {
+          const { V, F, E } = HT[k];
+          g.seg(V, F, s);
+          g.right(F, E, V, 8, s);
+        };
+        const hLabel = (g, k, color = "#1565C0") => {
+          const { V, F, lab } = HT[k];
+          const P = IG.along(F, V, Geo.dist(F, V) * lab[0]);
+          const n = Geo.unit({ x: -(V.y - F.y), y: V.x - F.x });
+          const Q = { x: P.x + n.x * lab[1] * 13, y: P.y + n.y * lab[1] * 13 };
+          g.label(Q, `h<tspan font-size="12" dy="3">${k}</tspan>`, "c", color, true);
+        };
+        const place = (g, k) => {
+          const { V, F, E } = HT[k];
+          g.gd(F, IG.gdRot(F, V, E, true), h, 0.25);
+        };
+        return [
+          illu((g) => {
+            g.gd(Geo.mid(A, B), 180, h, 0.25);
+            g.tri(A, B, C, "new");
+            pts(g);
+          }),
+          illu((g) => {
+            place(g, "c");
+            g.mark(C, "green");
+            g.tri(A, B, C);
+            g.right(HT.c.F, B, C, 8, "green");
+            pts(g);
+          }),
+          illu((g) => {
+            place(g, "c");
+            g.tri(A, B, C);
+            height(g, "c", "new");
+            hLabel(g, "c");
+            pts(g);
+          }),
+          illu((g) => {
+            place(g, "a");
+            g.tri(A, B, C);
+            height(g, "c");
+            height(g, "a", "new");
+            hLabel(g, "a");
+            pts(g);
+          }),
+          illu((g) => {
+            place(g, "b");
+            g.mark(H, "green");
+            g.tri(A, B, C);
+            height(g, "c");
+            height(g, "a");
+            height(g, "b", "new");
+            hLabel(g, "b");
+            pts(g);
+          }),
+          illu((g) => {
+            g.mark(H, "green");
+            g.tri(A, B, C);
+            ["c", "a", "b"].forEach((k) => {
+              height(g, k);
+              hLabel(g, k, "#333");
+            });
+            pts(g);
+            g.pt(H, "H", "ur");
+          }),
+        ];
+      })();
+
       // ---------- Bilder: Dreieck konstruieren (SSS, SWS, WSW) ----------
       // Maßstab exakt abgestimmt auf g.gd(..., h): dort ist 1 cm = h / 8!
       const ILL_DK = (() => {
@@ -8156,6 +8353,83 @@
           })(),
         },
 
+        "hoehen-gd": {
+          title: "Höhen und Höhenschnittpunkt",
+          merksatz:
+            "Eine Höhe ist das Lot von einer Ecke auf die gegenüberliegende Seite. Alle drei Höhen schneiden sich in einem Punkt: dem Höhenschnittpunkt H. Im spitzwinkligen Dreieck liegt H innen, im rechtwinkligen in der Ecke mit dem rechten Winkel, im stumpfwinkligen außerhalb.",
+          steps: (() => {
+            const I = ILL_HH;
+            const t = T;
+            // Höhe von V auf PQ: Geodreieck anlegen und zeichnen in einem Schritt
+            const height = (V, P, Q, sub, title, ill, hint, last) => ({
+              title,
+              description: `Jetzt die Höhe <strong>h<sub>${sub}</sub></strong> von <strong>${V}</strong> auf die Seite <strong>${P}${Q}</strong>: <strong>Mittellinie auf ${P}${Q}</strong>, lange Kante durch <strong>${V}</strong> – sie rastet ein. Zeichne dann mit dem <strong>Stift</strong> ${UI_ICO.pen} von ${V} bis zur Seite ${P}${Q}.`,
+              hint,
+              illustration: ill,
+              autoTool: "pen",
+              validate: () => {
+                const s = t();
+                if (!s.A) return false;
+                const res = stepGdHeight(s[V], s[P], s[Q]);
+                if (!last || !res || !res.ok) return res;
+                s.H = { ...orthocenter(s.A, s.B, s.C), name: "H" };
+                Tut.mark("H", [s.H], "green");
+                return Tut.ok("Alle drei Höhen schneiden sich in einem Punkt!");
+              },
+            });
+            return [
+              {
+                title: "Spitzwinkliges Dreieck ABC",
+                description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der Kante des Geodreiecks ein <strong>spitzwinkliges</strong> Dreieck – alle drei Winkel kleiner als 90°. Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} die Eckpunkte <strong>A</strong>, <strong>B</strong> und <strong>C</strong>.`,
+                hint: "Seiten zwischen 4 und 7 cm passen gut. Im spitzwinkligen Dreieck liegen alle drei Höhen innerhalb des Dreiecks.",
+                illustration: I[0],
+                autoTool: "pen",
+                validate: () => stepAcuteTriangle(),
+              },
+              {
+                title: "Geodreieck an AB anlegen",
+                description:
+                  "Die Höhe <strong>h<sub>c</sub></strong> geht von der Ecke <strong>C</strong> senkrecht auf die gegenüberliegende Seite <strong>AB</strong>. Lege die <strong>Mittellinie</strong> (von der 0 zur Spitze) genau auf <strong>AB</strong> – die Anzeige zeigt 90°. Schiebe das Geodreieck an AB entlang, bis die <strong>lange Kante durch C</strong> geht – sie rastet ein.",
+                hint: "Der Nullpunkt bleibt dabei auf der Seite AB.",
+                illustration: I[1],
+                autoTool: "select",
+                validate: () => stepGdHeightPlace(t().C, t().A, t().B),
+              },
+              {
+                title: "Höhe von C zeichnen",
+                description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der langen Kante von <strong>C</strong> bis zur Seite <strong>AB</strong>. Das ist die Höhe <strong>h<sub>c</sub></strong>.`,
+                hint: "Die Höhe steht senkrecht (90°) auf AB.",
+                illustration: I[2],
+                autoTool: "pen",
+                validate: () => stepGdHeight(t().C, t().A, t().B),
+              },
+              height("A", "B", "C", "a", "Höhe von A auf BC", I[3], "Gegenüber der Ecke A liegt die Seite BC."),
+              height(
+                "B",
+                "C",
+                "A",
+                "b",
+                "Höhe von B auf CA",
+                I[4],
+                "Schau genau hin: Geht die dritte Höhe durch den Schnittpunkt der ersten beiden?",
+                true,
+              ),
+              {
+                title: "Höhenschnittpunkt H markieren",
+                description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} einen Punkt auf den Schnittpunkt der drei Höhen. Das ist der <strong>Höhenschnittpunkt H</strong>.`,
+                hint: "🎉 Im spitzwinkligen Dreieck liegt H immer innerhalb des Dreiecks.",
+                illustration: I[5],
+                autoTool: "point",
+                gd: false,
+                validate: () => {
+                  const res = stepPointAt(T().H, "H", "H");
+                  return res === true ? Tut.ok("Die drei Höhen schneiden sich im Höhenschnittpunkt H.") : res;
+                },
+              },
+            ];
+          })(),
+        },
+
         "lot-gd": {
           title: "Lot fällen mit dem Geodreieck",
           merksatz:
@@ -8810,6 +9084,7 @@
         sh: '<svg viewBox="0 0 24 24"><path d="M2 20 L22 20 L9 4 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M9 4 L12 20" stroke="currentColor" stroke-width="1.8" stroke-dasharray="3,2"/><circle cx="12" cy="20" r="1.8"/></svg>',
         lot: '<svg viewBox="0 0 24 24"><path d="M2 19 L22 19" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M12 5 L12 19" stroke="currentColor" stroke-width="2" stroke-dasharray="3,2"/><path d="M12 15h4v4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="12" cy="5" r="2.2"/></svg>',
         sp: '<svg viewBox="0 0 24 24"><path d="M2 20 L22 20 L10 3 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 3 L12 20 M2 20 L16 11.5 M22 20 L6 11.5" stroke="currentColor" stroke-width="1.3"/><circle cx="11.3" cy="14.3" r="2"/></svg>',
+        hh: '<svg viewBox="0 0 24 24"><path d="M2 20 L22 20 L10 3 Z" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/><path d="M10 5 L10 20" stroke="currentColor" stroke-width="2" stroke-dasharray="3,2"/><path d="M10 16h4v4" fill="none" stroke="currentColor" stroke-width="1.4"/><circle cx="10" cy="3" r="2"/></svg>',
       };
       function tmChoice({ onclick, icon, iconClass, name, desc, steps, doneBadge, isDone }) {
         const hasBadges = steps || doneBadge;
@@ -8893,7 +9168,8 @@
            ${topic("dk", "dk", "Dreieck konstruieren (SSS, SWS, WSW)", "Dreiecke aus Seiten und Winkeln exakt konstruieren")}
            ${topic("uk", "uk", "Umkreis", "Kreis durch alle drei Ecken")}
            ${topic("ik", "ik", "Inkreis", "Kreis, der alle drei Seiten berührt")}
-           ${tool("schwerpunkt-gd", "sp", "ic-topic", "Schwerpunkt", "Alle drei Seitenhalbierenden – Schwerpunkt S")}`,
+           ${tool("schwerpunkt-gd", "sp", "ic-topic", "Schwerpunkt", "Alle drei Seitenhalbierenden – Schwerpunkt S")}
+           ${tool("hoehen-gd", "hh", "ic-topic", "Höhen", "Alle drei Höhen – Höhenschnittpunkt H")}`,
         );
       }
       // Auswahl der Variante eines Tutorials (Geodreieck / Zirkel / Programm-Werkzeug).
