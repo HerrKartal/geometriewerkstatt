@@ -1024,6 +1024,26 @@
       #gd-group .gd-fil3 {
         fill: #c5c6c6;
       }
+      /* Zahlen an den Hilfslinien (größer als im Original, mit hellem Rand) */
+      #gd-group .gd-helpnum {
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 3.4px;
+        font-weight: 700;
+        fill: #2b2a29;
+        stroke: rgba(238, 245, 255, 0.95);
+        stroke-width: 0.9px;
+        paint-order: stroke;
+        text-anchor: middle;
+        dominant-baseline: central;
+      }
+      #gd-group #gd-help-hl line {
+        stroke: rgba(67, 160, 71, 0.55);
+        stroke-width: 1.3px;
+        stroke-linecap: round;
+      }
+      #gd-group #gd-help-hl .gd-helpnum {
+        fill: #2e7d32;
+      }
       #gd-group .gd-handle {
         fill: rgba(33, 150, 243, 0.9);
         pointer-events: none;
@@ -2843,7 +2863,8 @@
 <g>
 <path class="gd-fil0 gd-str0" d="M103.929 73.9517l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -1.99645l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -1.99645l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -1.99645l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -1.99645l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -1.99645l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -0.998227l1.99645 0m-1.99645 -0.998227l1.99645 0m-2.99468 28.9486l2.99468 0m-2.99468 -9.98227l2.99468 0m-2.99468 -9.98227l2.99468 0m-3.19433 14.9734l3.19433 0m-3.19433 -9.98227l3.19433 0m-3.19433 -9.98227l3.19433 0m-49.9114 23.9575l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -1.99645l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -1.99645l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -1.99645l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -1.99645l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -1.99645l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -0.998227l-1.99645 0m1.99645 -0.998227l-1.99645 0m2.99468 28.9486l-2.99468 0m2.99468 -9.98227l-2.99468 0m2.99468 -9.98227l-2.99468 0m3.19433 14.9734l-3.19433 0m3.19433 -9.98227l-3.19433 0m3.19433 -9.98227l-3.19433 0"/>
 <path class="gd-fil2" d="M82.8201 29.1138c24.7198,1.36387 44.7327,20.3619 47.6798,44.6271l-2.97208 0.36494c-2.77061,-22.8121 -21.5668,-40.6776 -44.7962,-41.9973 -0.545854,0.941857 -1.56463,1.57544 -2.73144,1.57544 -1.16834,0 -2.18847,-0.635166 -2.73356,-1.57902 -23.2524,1.29452 -42.0747,19.1673 -44.8503,41.994l-2.97219 -0.36494c2.95252,-24.2813 22.9935,-43.2873 47.7381,-44.6239 0.519431,-1.02947 1.58618,-1.73557 2.818,-1.73557 1.23328,0 2.30109,0.707743 2.81988,1.73926z"/>
-<g>
+<!-- Original-Zahlen der Hilfslinien (sehr klein) – ersetzt durch #gd-helpnums -->
+<g display="none">
 <path class="gd-fil1" d="M100.986 68.9463l0.247502 0 0 1.57761c0.0596588,-0.0568402 0.137521,-0.113622 0.234231,-0.170403 0.0972391,-0.0568402 0.184085,-0.0995291 0.261183,-0.127773l0 0.239046c-0.138577,0.0651784 -0.259774,0.144156 -0.363472,0.23658 -0.103346,0.09307 -0.17698,0.182676 -0.220197,0.27005l-0.159247 0 0 -2.02511z"/>
 <path class="gd-fil1" d="M58.2291 68.9463l0.247443 0 0 1.57761c0.0597175,-0.0568402 0.137579,-0.113622 0.23429,-0.170403 0.0972391,-0.0568402 0.184085,-0.0995291 0.261125,-0.127773l0 0.239046c-0.138577,0.0651784 -0.259715,0.144156 -0.363472,0.23658 -0.103287,0.09307 -0.17698,0.182676 -0.220197,0.27005l-0.159188 0 0 -2.02511z"/>
 <path class="gd-fil1" d="M100.774 59.2669l0 -0.238107 1.33304 0c0.00187902,0.0596 -0.00745735,0.11691 -0.028655,0.17193 -0.0338223,0.0910149 -0.088255,0.180268 -0.162887,0.268523 -0.0751607,0.087844 -0.183204,0.189663 -0.324013,0.305164 -0.219258,0.179857 -0.367641,0.322075 -0.444622,0.4273 -0.0769809,0.104755 -0.115501,0.204226 -0.115501,0.297707 0,0.0981199 0.0352316,0.180738 0.105107,0.248324 0.0704631,0.0671748 0.162006,0.100938 0.274689,0.100938 0.119318,0 0.214619,-0.0356426 0.286022,-0.107515 0.0717549,-0.0713439 0.107926,-0.170403 0.108924,-0.29665l0.254431 0.025719c-0.0173809,0.190192 -0.083029,0.334817 -0.196768,0.434346 -0.113563,0.0995291 -0.266585,0.149323 -0.458186,0.149323 -0.193421,0 -0.346561,-0.0540217 -0.459243,-0.161008 -0.113152,-0.107632 -0.169523,-0.240455 -0.169523,-0.399174 0,-0.0807977 0.0164414,-0.160127 0.0497939,-0.237989 0.0328828,-0.0779792 0.087844,-0.160127 0.164296,-0.246092 0.0765699,-0.0864348 0.203873,-0.204695 0.381734,-0.354958 0.148442,-0.124837 0.243802,-0.209393 0.286022,-0.25402 0.0422191,-0.0441569 0.0769222,-0.0887835 0.104696,-0.133762l-0.989361 0z"/>
@@ -2891,6 +2912,23 @@
 <path class="gd-fil3" d="M79.0951 17.7881c0.00593065,-0.00293596 0.0108631,-0.00886661 0.013799,-0.0157955 0.00299468,-0.00687015 0.00493242,-0.0128008 0.0079271,-0.0197297 0.00293596,-0.00692887 0.00786838,-0.0128595 0.0147973,-0.0177919 0.00692887,-0.00493242 0.0167937,-0.00687015 0.0305927,-0.00687015 0.0079271,0.0345269 0.0256603,0.0661179 0.0553135,0.0937747 0.0285963,0.0276568 0.0611855,0.0523189 0.0997053,0.0720485 0.0375216,0.0207279 0.0769809,0.0385198 0.119435,0.0543153 0.042454,0.0147973 0.0819134,0.0276568 0.118495,0.0375216 0.0216674,0.00886661 0.042454,0.0157955 0.0621837,0.0197297 0.0207279,0.00393419 0.0384611,0.0118613 0.0533171,0.0237226 0.0177332,0.00687015 0.0404576,0.0128008 0.0671161,0.0157368 0.0266585,0.00299468 0.0513206,0.00593065 0.0720485,0.00992355 0.0543153,0.00786838 0.0977676,0.0187314 0.130298,0.0335287 0.0325892,0.0138577 0.071109,0.0296532 0.115501,0.0473864 0.0809739,0.0266585 0.161948,0.0533171 0.241865,0.0779792 0.0799756,0.0247208 0.157955,0.0523776 0.235993,0.0809739 0.0305927,0.0157955 0.0681143,0.0335874 0.113504,0.0552548 0.04539,0.0207866 0.0779792,0.0395181 0.0967693,0.0543153 0.013799,0.0138577 0.031591,0.0256603 0.0523189,0.0365234 0.0217261,0.0108631 0.0433935,0.0157955 0.0671161,0.0157955 0.00886661,0 0.0227244,0.000998227 0.0404576,0.00299468 0.0167937,0.00193774 0.0296532,0.00293596 0.0375216,0.00293596 0.00199645,0 0.00593065,0.000998227 0.0128595,0.000998227 0.00687015,0.000998227 0.0147973,0.00199645 0.0246621,0.00199645 0.00886661,0.00193774 0.0207279,0.00293596 0.0345269,0.00293596l0.0256603 0c0.025719,0 0.0543153,-0.00293596 0.0869045,-0.00886661 0.0325892,-0.00593065 0.0651784,-0.0128595 0.0967693,-0.0197884 0.0315322,-0.00786838 0.0621837,-0.016735 0.0917782,-0.0246621 0.028655,-0.00886661 0.0533171,-0.0167937 0.0750432,-0.0246621 0.0128008,-0.00393419 0.0355252,-0.0108631 0.0661179,-0.0217261 0.0305927,-0.0108631 0.0631819,-0.0217261 0.0967693,-0.031591 0.0335287,-0.0108631 0.0661179,-0.0207279 0.0957711,-0.0295945 0.0295945,-0.0079271 0.0503224,-0.0128595 0.0621837,-0.0128595l0.0118613 0c0.0108631,0 0.0236639,0.00393419 0.0355252,0.0118613 0.0128008,0.00786838 0.0187314,0.0177332 0.0187314,0.031591 0,0.0266585 -0.0118026,0.0513206 -0.0355252,0.074045 -0.0246621,0.0217261 -0.0533171,0.042454 -0.0859063,0.0601872 -0.0325305,0.0187902 -0.0671161,0.0345856 -0.103639,0.0493829 -0.0365234,0.0147973 -0.0671161,0.0256603 -0.0898405,0.0335874 -0.0246621,0.00587193 -0.0601872,0.0108043 -0.105636,0.0157955 -0.04539,0.00493242 -0.09078,0.0108043 -0.136229,0.0187314 -0.04539,0.0079271 -0.0839098,0.0187314 -0.116499,0.0335874 -0.0335287,0.013799 -0.0493242,0.0345269 -0.0493242,0.0621837 0,0.00692887 0.00393419,0.0207279 0.0118026,0.0384611 0.00692887,0.0187902 0.0157955,0.0375216 0.0256603,0.0582495 0.00992355,0.0197884 0.0187902,0.0405163 0.028655,0.060246 0.00986484,0.0207279 0.0167937,0.0365234 0.0207279,0.0483847 0.0079271,0.0147973 0.0118613,0.0345269 0.0128595,0.0592477 0.000998227,0.0236639 0.00193774,0.048326 0.00293596,0.0720485 0.000998227,0.0236639 0.00199645,0.0463882 0.00393419,0.0661179 0.00199645,0.0207279 0.0079271,0.0345856 0.0177919,0.042454 0.00593065,0.00593065 0.0118613,0.00892533 0.0187902,0.00986484 0.00687015,0.000998227 0.0147973,0.00199645 0.0226656,0.00399291 0.00886661,0.00193774 0.0167937,0.00687015 0.0237226,0.013799 0.00687015,0.00593065 0.0128008,0.0167937 0.0187314,0.0295945 0.0079271,0.0197884 0.0128595,0.0385198 0.0157955,0.0582495 0.00293596,0.0197297 0.00593065,0.0395181 0.00986484,0.060246 0.00393419,0.0217261 0.0079271,0.0414558 0.0118613,0.0611855 0.00393419,0.0197297 0.00692887,0.0395181 0.00886661,0.0611855 0.00399291,0.0167937 0.00986484,0.0335874 0.0197297,0.0503811 0.00992355,0.0157955 0.014856,0.0345269 0.014856,0.0562531l0 0.00892533 -0.0207279 0.225071 -0.0405163 0 -0.0256603 0c-0.00786838,0 -0.0167937,-0.00299468 -0.0276568,-0.00986484 -0.0108043,-0.00692887 -0.0207279,-0.014856 -0.0305927,-0.0247208 -0.00886661,-0.00986484 -0.0187314,-0.0187314 -0.0266585,-0.0285963 -0.00886661,-0.00986484 -0.0157955,-0.0167937 -0.0197297,-0.0207279 -0.0207279,-0.0325892 -0.0345269,-0.0779792 -0.0404576,-0.135289 -0.00199645,-0.00986484 -0.00199645,-0.0226656 -0.00199645,-0.0394593 0,-0.0167937 0,-0.0335874 0,-0.0503811 0,-0.0177332 0,-0.0335287 0,-0.048326 0,-0.0138577 -0.000998227,-0.0237226 -0.00293596,-0.0296532 -0.00393419,-0.00986484 -0.0108631,-0.0207279 -0.0187902,-0.0325305 -0.00886661,-0.0109218 -0.0177332,-0.0187902 -0.0246621,-0.0227244 -0.0177919,-0.00593065 -0.028655,-0.0128595 -0.0335874,-0.0217261 -0.00493242,-0.00886661 -0.013799,-0.0128595 -0.0275981,-0.0128595 -0.0118613,0 -0.0237226,0.00692887 -0.0375216,0.0217261 -0.0138577,0.0138577 -0.028655,0.0217261 -0.0463882,0.0217261 -0.00992355,0 -0.0227244,-0.00393419 -0.0405163,-0.0118613 -0.0167937,-0.00786838 -0.0355252,-0.0177332 -0.0552548,-0.0285963 -0.0187902,-0.0118613 -0.0375216,-0.0227244 -0.0543153,-0.0335874 -0.0177332,-0.0108631 -0.028655,-0.0187314 -0.0345269,-0.0246621 -0.0276568,-0.0207279 -0.0543153,-0.0444505 -0.0799756,-0.0691126 -0.0256603,-0.0256603 -0.0473864,-0.0503224 -0.0651784,-0.0750432 -0.0167937,-0.0325892 -0.0335287,-0.0651197 -0.0473864,-0.0957124 -0.0147973,-0.0306515 -0.0365234,-0.0592477 -0.0651197,-0.0839685 -0.00986484,-0.00986484 -0.0247208,-0.0177332 -0.0444505,-0.0226656 -0.0207279,-0.00593065 -0.0385198,-0.0108631 -0.0543153,-0.0147973 -0.0128008,-0.0079271 -0.0325305,-0.0157955 -0.0572513,-0.0227244 -0.0118026,-0.00393419 -0.0217261,-0.00593065 -0.0295945,-0.00493242 -0.00692887,0.000998227 -0.0177919,0 -0.031591,-0.00399291 -0.0207279,-0.00393419 -0.0444505,-0.00493242 -0.0691126,-0.00293596 -0.0256603,0.00199645 -0.0483847,0.000998227 -0.0691126,-0.00293596 -0.0236639,-0.00399291 -0.0443918,-0.00593065 -0.0641802,-0.00692887 -0.0187314,-0.000998227 -0.0384611,-0.00593065 -0.0572513,-0.013799 -0.0275981,-0.00493242 -0.0503224,-0.0108631 -0.0681143,-0.0157955 -0.0187314,-0.00499114 -0.0355252,-0.00992355 -0.0513206,-0.0157955 -0.0147973,-0.00593065 -0.0295945,-0.0128595 -0.0444505,-0.0197884 -0.0147973,-0.00786838 -0.031591,-0.0167937 -0.0503224,-0.0265998 -0.0325892,-0.014856 -0.0651784,-0.0316497 -0.0957711,-0.0493829 -0.0305927,-0.0167937 -0.0621837,-0.0325892 -0.0957711,-0.0473864 -0.0325305,-0.0147973 -0.0681143,-0.0266585 -0.106575,-0.0355252 -0.0385198,-0.00986484 -0.0819721,-0.014856 -0.130357,-0.014856l-0.00593065 0c-0.0226656,0 -0.048326,0 -0.0759827,0 -0.028655,0 -0.0562531,-0.000939508 -0.0839098,-0.00293596 -0.028655,-0.00199645 -0.0553135,-0.00493242 -0.0809739,-0.00986484 -0.0266585,-0.00493242 -0.048326,-0.0118613 -0.0651197,-0.0187902 -0.0414558,-0.0157955 -0.0789774,-0.0345269 -0.114561,-0.0552548 -0.0365234,-0.0217261 -0.0779792,-0.0355252 -0.126364,-0.0434523 -0.0207279,-0.00986484 -0.04539,-0.0157955 -0.0720485,-0.0187314 -0.0266585,-0.00299468 -0.0523189,-0.00399291 -0.0749845,-0.00399291 -0.0177919,-0.00193774 -0.0316497,-0.00493242 -0.0434523,-0.00886661 -0.0118613,-0.00393419 -0.0227244,-0.00786838 -0.031591,-0.00986484 -0.00986484,-0.00293596 -0.0197297,-0.00593065 -0.0296532,-0.00886661 -0.00986484,-0.00299468 -0.0207279,-0.00593065 -0.0345269,-0.0079271 -0.0325892,-0.00293596 -0.060246,-0.00493242 -0.0819721,-0.00393419 -0.0226656,0.000998227 -0.0463882,-0.00299468 -0.0710503,-0.0128595 -0.028655,-0.013799 -0.042454,-0.0305927 -0.0394593,-0.0523189 0.00293596,-0.0207279 0.00493242,-0.04539 0.00493242,-0.0720485l0.0433935 0 0.613088 0.031591 0.00293596 0c0.00692887,0 0.0167937,-0.00692887 0.0276568,-0.0197297 0.0108631,-0.0138577 0.0157955,-0.0246621 0.0157955,-0.0325892 0,-0.00393419 -0.0108631,-0.0079271 -0.0335874,-0.0128595 -0.0217261,-0.00493242 -0.0355252,-0.00886661 -0.0414558,-0.0128008 -0.013799,-0.00593065 -0.0226656,-0.00986484 -0.0276568,-0.0118613 -0.00493242,-0.00193774 -0.00886661,-0.00293596 -0.0128008,-0.00393419 -0.00393419,-0.000998227 -0.00886661,-0.00199645 -0.0147973,-0.00293596 -0.00593065,-0.000998227 -0.0157955,-0.00299468 -0.028655,-0.00692887 -0.013799,-0.00399291 -0.0276568,-0.0079271 -0.042454,-0.0118613 -0.013799,-0.00393419 -0.0256603,-0.0118613 -0.0325305,-0.0236639 -0.00399291,-0.00692887 -0.0109218,-0.0197884 -0.0207866,-0.0375216 -0.00986484,-0.0167937 -0.0147973,-0.0276568 -0.0147973,-0.031591 0,-0.028655 0.00593065,-0.0503811 0.0177919,-0.0631819 0.0118613,-0.0138577 0.0246621,-0.028655 0.0404576,-0.0434523 0.0079271,-0.0118613 0.0128595,-0.0217261 0.0157955,-0.0296532 0.00299468,-0.00687015 0.00692887,-0.013799 0.0118613,-0.0197297 0.00493242,-0.00593065 0.0108631,-0.0108631 0.0167937,-0.0157955 0.00687015,-0.00493242 0.0177332,-0.00986484 0.0335287,-0.0157955 0.0157955,-0.00786838 0.0345856,-0.0167937 0.0572513,-0.0275981 0.0237226,-0.0108631 0.0385198,-0.0197884 0.0464469,-0.0276568 0.00393419,-0.0079271 0.00687015,-0.0177919 0.00886661,-0.031591 0.00199645,-0.013799 0.00293596,-0.0256603 0.00293596,-0.0345856 0.00399291,-0.0157955 0.0079271,-0.0275981 0.0118613,-0.0365234 0.00393419,-0.00886661 0.0079271,-0.0177332 0.0118613,-0.0275981 0.0285963,0.013799 0.0483847,0.0384611 0.0572513,0.0749845zm0.480793 2.03961l-0.211272 0 0 -0.63088c0,-0.0108043 -0.00493242,-0.016735 -0.014856,-0.016735l-0.0315322 0c-0.0128595,0 -0.0197884,0.00593065 -0.0197884,0.016735l0 0.63088 -0.202347 0 0 -0.63088c0,-0.0108043 -0.00493242,-0.016735 -0.0147973,-0.016735l-0.031591 0c-0.0118613,0 -0.0177919,0.00593065 -0.0177919,0.016735l0 0.63088 -0.211272 0 0 -0.677268c0,-0.00786838 0.000998227,-0.0157955 0.00299468,-0.0246621 0.00193774,-0.00786838 0.00687015,-0.0167937 0.0147973,-0.0246621 0.00886661,-0.00299468 0.0187314,-0.0079271 0.0266585,-0.0138577 0.00886661,-0.00593065 0.0187314,-0.00886661 0.0275981,-0.00886661l0.611091 0c0.00892533,0 0.0167937,0.00293596 0.0227244,0.00886661 0.00593065,0.00593065 0.013799,0.0108631 0.0237226,0.0138577 0.016735,0.0157955 0.0256603,0.0355252 0.0256603,0.0582495l0 0.668343zm0.309979 0l-0.214267 0 0 -0.749316 0.214267 0 0 0.749316zm0.584433 0l-0.48966 0 0 -0.0928351 0.269463 -0.55478 -0.269463 0 0 -0.101702 0.48966 0 0 0.101702 -0.278447 0.55478 0.278447 0 0 0.0928351zm0.294183 0l-0.220197 0 0 -0.749316 0.220197 0 0 0.749316zm-0.76611 -3.10085c0.555837,0 1.03164,0.198412 1.42752,0.594298 0.395885,0.395885 0.594298,0.871687 0.594298,1.42752 0,0.55384 -0.198412,1.02864 -0.594298,1.42453 -0.395885,0.395885 -0.871687,0.594298 -1.42752,0.594298 -0.55384,0 -1.02864,-0.198412 -1.42453,-0.594298 -0.395885,-0.395885 -0.594298,-0.870689 -0.594298,-1.42453 0,-0.555837 0.198412,-1.03164 0.594298,-1.42752 0.395885,-0.395885 0.870689,-0.594298 1.42453,-0.594298zm0 3.75733c0.474863,0 0.88255,-0.170814 1.22318,-0.512384 0.34157,-0.340572 0.512326,-0.748318 0.512326,-1.22312 0,-0.474863 -0.170756,-0.88255 -0.512326,-1.22318 -0.34063,-0.34157 -0.748318,-0.512326 -1.22318,-0.512326 -0.474804,0 -0.88255,0.170756 -1.22312,0.512326 -0.34157,0.34063 -0.512384,0.748318 -0.512384,1.22318 0,0.474804 0.170814,0.88255 0.512384,1.22312 0.340572,0.34157 0.748318,0.512384 1.22312,0.512384z"/>
 </g>
 </g>
+                <!-- Zahlen der Hilfslinien (1–4 cm), größer als im Original -->
+                <g id="gd-helpnums">
+                  <text class="gd-helpnum" x="58.7" y="69.959">1</text>
+                  <text class="gd-helpnum" x="101.3" y="69.959">1</text>
+                  <text class="gd-helpnum" x="58.7" y="59.977">2</text>
+                  <text class="gd-helpnum" x="101.3" y="59.977">2</text>
+                  <text class="gd-helpnum" x="58.7" y="49.994">3</text>
+                  <text class="gd-helpnum" x="101.3" y="49.994">3</text>
+                  <text class="gd-helpnum" x="64.6" y="40.012">4</text>
+                  <text class="gd-helpnum" x="95.4" y="40.012">4</text>
+                </g>
+                <!-- Hilfslinie, auf der gerade eine Linie liegt (grün) -->
+                <g id="gd-help-hl" display="none">
+                  <line x1="0" y1="0" x2="0" y2="0" />
+                  <text class="gd-helpnum" x="58.7" y="0"></text>
+                  <text class="gd-helpnum" x="101.3" y="0"></text>
+                </g>
               </g>
             </g>
             <g id="gd-handles">
@@ -5586,6 +5624,105 @@
         return Tut.ok(`parallel zu g – Abstand ${fmtCm1(distToLine(midOf(l), g))} cm`);
       }
 
+      // ---- Parallele mit zwei Senkrechten ----
+      //   stepPointOnG(name)             Punkt auf g (nicht am Rand) → T()[name]
+      //   stepGdPerpPlaceOn(V, l, lName) Nullpunkt auf V, Mittellinie auf l
+      //   stepPerpS(F, g, minCm)         Senkrechte s zu g durch F, ≥ minCm lang → T().s
+      //   stepPointOnS(F, s, cm)         Punkt P auf s, genau cm von F → T().P
+      //   stepPerpThrough(P, s, g)       Senkrechte zu s durch P (= Parallele zu g)
+      const lineObj = (l) => ({ x1: l.x1, y1: l.y1, x2: l.x2, y2: l.y2, p1: l.p1, p2: l.p2 });
+      function stepPointOnG(name) {
+        const g = T().g;
+        if (!g) return false;
+        const pts = Tut.fresh(Geo.points());
+        if (!pts.length) return Tut.fail(`Setze mit dem Punkt-Werkzeug einen Punkt ${name} auf die Gerade g.`);
+        const p = pts[pts.length - 1];
+        if (distToLine(p, g) > 2) return Tut.fail(`Der Punkt liegt nicht auf g. Setze ${name} genau auf die Gerade – er rastet ein.`);
+        const t = footOn(p, g).t;
+        if (t < 0.15 || t > 0.85) return Tut.fail(`Setze ${name} weiter in die Mitte von g, nicht an ein Ende.`);
+        Tut.rename(p, name);
+        T()[name] = { x: p.x, y: p.y, name };
+        return true;
+      }
+      function stepGdPerpPlaceOn(V, l, lName) {
+        if (!V || !l) return false;
+        if (!gd.visible) return Tut.fail(GD_HINT_SHOW);
+        if (Geo.dist(gd, V) > 2)
+          return Tut.fail(`Schiebe den Nullpunkt (0) des Geodreiecks genau auf ${V.name} – er rastet dort ein.`);
+        if (Math.abs(gdAngleTo(l.p1, l.p2) - 90) > 0.6)
+          return Tut.fail(
+            `Drehe das Geodreieck am ↻-Griff, bis die Mittellinie genau auf ${lName} liegt (Anzeige 90°).`,
+          );
+        if (!Tut.gdTouched()) return Tut.fail("Lege das Geodreieck jetzt an – verschiebe oder drehe es.");
+        return true;
+      }
+      function stepPerpS(F, g, minCm) {
+        if (!F || !g) return false;
+        const fresh = Tut.fresh(Geo.lines());
+        if (!fresh.length) return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
+        const made = fresh.filter(Tut.gdMade);
+        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        const perp = made.filter(
+          (l) => Geo.distToSegment(F, l) <= LINE_EXACT && Math.abs(90 - Geo.angleBetween(l, g)) <= 0.5,
+        );
+        if (!perp.length)
+          return Tut.fail(
+            "Deine Linie ist noch keine Senkrechte zu g durch F. Nullpunkt auf F, Mittellinie auf g – dann an der langen Kante zeichnen.",
+          );
+        // längstes Stück auf einer Seite von g
+        let best = null,
+          reach = 0;
+        for (const l of perp)
+          for (const E of [l.p1, l.p2]) {
+            const d = distToLine(E, g);
+            if (d > reach) {
+              reach = d;
+              best = { l, side: sideOf(g, E) };
+            }
+          }
+        if (reach < cmToPx(minCm - 0.05))
+          return Tut.fail(
+            `Die Senkrechte ist nur ${fmtCm1(reach)} cm lang. Verlängere sie auf mindestens ${String(minCm).replace(".", ",")} cm, damit du gleich 3 cm abmessen kannst.`,
+          );
+        T().s = lineObj(best.l);
+        T().sSide = best.side;
+        return Tut.ok(`Senkrechte s: ${fmtCm1(reach)} cm lang`);
+      }
+      function stepPointOnS(F, s, cm) {
+        if (!F || !s) return false;
+        const pts = Tut.fresh(Geo.points()).filter((p) => Geo.dist(p, F) > 3);
+        if (!pts.length)
+          return gd.visible
+            ? Tut.fail(`Nullpunkt auf F, lange Kante auf s. Setze dann mit dem Punkt-Werkzeug bei ${cm} cm einen Punkt.`)
+            : Tut.fail(GD_HINT_SHOW);
+        const p = pts[pts.length - 1];
+        if (distToLine(p, s) > 1.5 || Geo.distToSegment(p, s) > 3)
+          return Tut.fail("Der Punkt liegt nicht auf der Senkrechten s. Setze ihn an der Kante des Geodreiecks genau auf s.");
+        const d = Geo.dist(p, F);
+        if (Math.abs(d - cmToPx(cm)) > cmToPx(0.05))
+          return Tut.fail(
+            `Dein Punkt ist ${fmtCm1(d)} cm von F entfernt. Er soll genau ${cm} cm entfernt sein – Nullpunkt auf F, dann bei ${cm} cm setzen.`,
+          );
+        Tut.rename(p, "P");
+        T().P = { x: p.x, y: p.y, name: "P" };
+        return Tut.ok(`FP = ${fmtCm1(d)} cm`);
+      }
+      function stepPerpThrough(P, s, g) {
+        if (!P || !s || !g) return false;
+        const fresh = Tut.fresh(Geo.lines());
+        if (!fresh.length) return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
+        const made = fresh.filter(Tut.gdMade);
+        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        const through = made.filter((l) => distToLine(P, l) <= LINE_EXACT && Geo.distToSegment(P, l) <= 6);
+        if (!through.length)
+          return Tut.fail("Deine Linie geht nicht durch P. Nullpunkt auf P, Mittellinie auf s – dann an der langen Kante zeichnen.");
+        const perp = through.filter((l) => Math.abs(90 - Geo.angleBetween(l, s)) <= 0.5);
+        if (!perp.length)
+          return Tut.fail("Deine Linie steht nicht senkrecht auf s. Mach sie rückgängig: Mittellinie genau auf s (Anzeige 90°), dann zeichnen.");
+        if (!perp.some((l) => l.len >= cmToPx(3.9))) return Tut.fail("Zeichne die Linie länger – mindestens 4 cm.");
+        return Tut.ok(`senkrecht auf s = parallel zu g (Abstand ${fmtCm1(distToLine(P, g))} cm)`);
+      }
+
       // =====================================================================
       // PRÜF-BAUSTEINE für DREIECK KONSTRUIEREN (SSS, SWS, WSW)
       // =====================================================================
@@ -7250,7 +7387,58 @@
         // Parallele durch P (P liegt 3,4 cm über g)
         const P = IG.P(120, G1.y - 3.4 * cm);
         const pP = (g) => g.pt(P, "P", "or");
+        // Mit zwei Senkrechten: F auf g, s nach oben (4,2 cm), P auf s bei 3 cm
+        const F = IG.P(85, G1.y),
+          S2 = IG.P(F.x, G1.y - 4.2 * cm),
+          Ps = IG.P(F.x, G1.y - 3 * cm);
+        const sLine = (g, s = "base") => {
+          g.seg(F, S2, s);
+          g.label(S2, "s", "ol", "#333");
+        };
+        const pF = (g) => g.pt(F, "F", "ul");
+        const senkrecht = [
+          illu((g) => gLine(g, "new")),
+          illu((g) => {
+            g.mark(F, "green");
+            gLine(g);
+            pF(g);
+          }),
+          illu((g) => {
+            g.gd(F, 90, h, [0.5, 0.2, 0.5]);
+            gLine(g);
+            g.right(F, G2, S2, 9, "green");
+            pF(g);
+          }),
+          illu((g) => {
+            g.gd(F, 90, h, [0.5, 0.2, 0.5]);
+            gLine(g);
+            sLine(g, "new");
+            g.right(F, G2, S2, 9, "new");
+            pF(g);
+          }),
+          illu((g) => {
+            g.gd(F, -90, h, [0.2, 0.5, 0.5]);
+            g.mark(Ps, "green");
+            gLine(g);
+            sLine(g);
+            g.right(F, G2, S2, 9);
+            pF(g);
+            g.pt(Ps, "P", "ol");
+          }),
+          illu((g) => {
+            g.gd(Ps, 0, h, [0.2, 0.9, 0.3]);
+            gLine(g);
+            sLine(g);
+            g.right(F, G2, S2, 9);
+            g.seg(IG.P(30, Ps.y), IG.P(240, Ps.y), "new");
+            g.right(Ps, IG.P(240, Ps.y), S2, 9, "new");
+            dimAt(g, 215, Ps.y, G1.y);
+            pF(g);
+            g.pt(Ps, "P", "ol");
+          }),
+        ];
         return {
+          senkrecht,
           abstand: [
             illu((g) => gLine(g, "new")),
             illu((g) => {
@@ -8803,6 +8991,64 @@
           ],
         },
 
+        "parallele-senkrecht": {
+          title: "Parallele mit zwei Senkrechten",
+          merksatz:
+            "Eine Senkrechte zur Senkrechten von g ist parallel zu g. Misst du auf der ersten Senkrechten 3 cm ab, hat die Parallele genau 3 cm Abstand zu g.",
+          steps: [
+            {
+              title: "Gerade g zeichnen",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der langen Kante des Geodreiecks eine Gerade <strong>g</strong> (mindestens 6 cm). Lass darüber Platz.`,
+              hint: "Gleich zeichnest du eine Parallele zu g im Abstand 3 cm.",
+              illustration: ILL_PA.senkrecht[0],
+              autoTool: "pen",
+              validate: () => stepLineG(),
+            },
+            {
+              title: "Punkt F auf g",
+              description: `Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} einen Punkt <strong>F</strong> auf die Gerade g – ruhig etwas links von der Mitte.`,
+              hint: "In F errichtest du gleich die Senkrechte.",
+              illustration: ILL_PA.senkrecht[1],
+              autoTool: "point",
+              gd: false,
+              validate: () => stepPointOnG("F"),
+            },
+            {
+              title: "Geodreieck an g anlegen",
+              description:
+                "Lege den <strong>Nullpunkt</strong> des Geodreiecks auf <strong>F</strong> und drehe es, bis die <strong>Mittellinie</strong> (von der 0 zur Spitze) genau auf <strong>g</strong> liegt – die Anzeige zeigt 90°. Die lange Kante steht jetzt senkrecht auf g.",
+              hint: "Nullpunkt und Drehung rasten ein.",
+              illustration: ILL_PA.senkrecht[2],
+              autoTool: "select",
+              validate: () => stepGdPerpPlaceOn(T().F, T().g, "g"),
+            },
+            {
+              title: "Senkrechte s zeichnen",
+              description: `Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der langen Kante von <strong>F</strong> aus die Senkrechte <strong>s</strong>. Mach sie lang genug – <strong>mindestens 4 cm</strong>.`,
+              hint: "Auf s misst du gleich 3 cm ab – darum muss sie länger sein.",
+              illustration: ILL_PA.senkrecht[3],
+              autoTool: "pen",
+              validate: () => stepPerpS(T().F, T().g, 4),
+            },
+            {
+              title: "3 cm abmessen",
+              description: `Lege den <strong>Nullpunkt auf F</strong> und die <strong>lange Kante auf s</strong>. Setze mit dem <strong>Punkt-Werkzeug</strong> ${UI_ICO.point} bei <strong>3 cm</strong> einen Punkt <strong>P</strong> auf s.`,
+              hint: "Punkte an der Kante rasten auf Millimeter ein.",
+              illustration: ILL_PA.senkrecht[4],
+              autoTool: "point",
+              validate: () => stepPointOnS(T().F, T().s, 3),
+            },
+            {
+              title: "Senkrechte zu s durch P",
+              description: `Lege den <strong>Nullpunkt auf P</strong> und die <strong>Mittellinie auf s</strong> (Anzeige 90°). Zeichne mit dem <strong>Stift</strong> ${UI_ICO.pen} an der langen Kante eine Linie, mindestens 4 cm lang. Sie steht senkrecht auf s – und ist damit <strong>parallel zu g</strong>.`,
+              hint: "🎉 Die Parallele ist überall 3 cm von g entfernt.",
+              illustration: ILL_PA.senkrecht[5],
+              autoTool: "pen",
+              validate: () => stepPerpThrough(T().P, T().s, T().g),
+            },
+          ],
+        },
+
         "umkreis-gd": {
           title: "Umkreis – Mittelsenkrechten mit dem Geodreieck",
           merksatz:
@@ -9483,6 +9729,7 @@
           items: [
             { id: "parallele-abstand", icon: "gd", name: "Im Abstand 3 cm", desc: "Hilfslinie 3 auf g legen – beide Parallelen zeichnen" },
             { id: "parallele-punkt", icon: "gd", name: "Durch einen Punkt P", desc: "Nullpunkt auf P, Hilfslinien parallel zu g" },
+            { id: "parallele-senkrecht", icon: "gd", name: "Mit zwei Senkrechten", desc: "Senkrechte zu g, 3 cm abmessen, Senkrechte durch P" },
           ],
         },
         uk: {
@@ -9910,6 +10157,7 @@
 
       function gdRender() {
         gdGroup.setAttribute("transform", `translate(${gd.x}, ${gd.y}) rotate(${gd.rot})`);
+        gdUpdateHelpHighlight();
       }
       function gdToWorld(lx, ly) {
         const a = (gd.rot * Math.PI) / 180,
@@ -10149,6 +10397,44 @@
         gd.x = old.x;
         gd.y = old.y;
         return res;
+      }
+      // Liegt eine Linie genau auf einer Hilfslinie, wird diese im Geodreieck
+      // grün hervorgehoben und ihre Zahl (z. B. „2,5“) grün angezeigt.
+      function gdUpdateHelpHighlight() {
+        const el = document.getElementById("gd-help-hl");
+        if (!el) return;
+        let k = 0;
+        if (gd.visible)
+          for (const { dist } of gdParallelLines()) {
+            const kk = Math.round(dist / GD_HELP_STEP);
+            if (kk >= 1 && kk <= GD_HELP_COUNT && Math.abs(dist - kk * GD_HELP_STEP) < 0.5) {
+              k = kk;
+              break;
+            }
+          }
+        if (!k) {
+          el.setAttribute("display", "none");
+          return;
+        }
+        // Grafik-Koordinaten (mm): Kante bei GD_ZERO.y, Spitze bei y ≈ 0,08
+        const y = GD_ZERO.y - k * 0.5 * GD_CM_UNITS;
+        const hw = y - 0.083 - 2.5;
+        const [ln, t1, t2] = el.children;
+        ln.setAttribute("x1", GD_ZERO.x - hw);
+        ln.setAttribute("x2", GD_ZERO.x + hw);
+        ln.setAttribute("y1", y);
+        ln.setAttribute("y2", y);
+        const off = k >= 8 ? 15.4 : k === 7 ? 18 : 21.3;
+        const txt = String(k / 2).replace(".", ",");
+        [
+          [t1, -off],
+          [t2, off],
+        ].forEach(([t, dx]) => {
+          t.setAttribute("x", GD_ZERO.x + dx);
+          t.setAttribute("y", y);
+          t.textContent = txt;
+        });
+        el.removeAttribute("display");
       }
       // Anzeige: „parallel ✓ · Abstand 3,0 cm“ (nächste parallele Linie)
       function gdParallelText() {
