@@ -10568,17 +10568,26 @@
       // sich das Geodreieck so, dass sie genau durch beide geht. Der Nullpunkt
       // muss dazu auf keinem der Punkte liegen; er bleibt möglichst, wo er ist.
       // z = gewünschter Nullpunkt. Ergebnis {x, y, rot} oder null.
-      function gdSnapTwoPoints(z) {
+      // prefer = zuletzt eingerastetes Paar {P, Q}: Es bleibt eingerastet,
+      // solange es noch etwas großzügiger in der Nähe liegt (kein Flackern
+      // zwischen mehreren Paaren). Paare aus zwei grün markierten
+      // Tutorial-Schnittpunkten haben Vorrang vor anderen Punkten.
+      function gdSnapTwoPoints(z, prefer = null) {
         const tol = gdTol();
         const old = { x: gd.x, y: gd.y };
         gd.x = z.x;
         gd.y = z.y;
         const cand = [];
+        const keep = [];
         for (const q of snapHash.allPoints) {
           if (q.type !== "point" && q.type !== "endpoint" && q.type !== "intersection") continue;
           const l = gdToLocal(q);
-          if (Math.abs(l.y) <= tol && l.x >= GD_LEFT - tol && l.x <= GD_RIGHT + tol)
-            cand.push({ q, l });
+          const inX = l.x >= GD_LEFT - tol && l.x <= GD_RIGHT + tol;
+          // grün markierte Schnittpunkte ziehen schon aus doppeltem Abstand an
+          const lim = q.type === "intersection" ? tol * 2 : tol;
+          if (Math.abs(l.y) <= lim && inX) cand.push({ q, l });
+          if (prefer && (q === prefer.P || q === prefer.Q) && Math.abs(l.y) <= tol * 1.6 && inX)
+            keep.push(q);
         }
         gd.x = old.x;
         gd.y = old.y;
@@ -10590,7 +10599,8 @@
           return d;
         };
         let best = null,
-          bestErr = Infinity;
+          bestErr = Infinity,
+          bestMarked = false;
         for (let i = 0; i < cand.length; i++)
           for (let j = i + 1; j < cand.length; j++) {
             const a = cand[i],
@@ -10599,11 +10609,21 @@
             const d = turn(a.q, b.q);
             if (Math.abs(d) > 8) continue; // nur kleine Korrekturen, kein Herumspringen
             const err = Math.max(Math.abs(a.l.y), Math.abs(b.l.y));
-            if (err < bestErr) {
+            const marked = a.q.type === "intersection" && b.q.type === "intersection";
+            if (!marked && err > tol) continue;
+            if ((marked && !bestMarked) || (marked === bestMarked && err < bestErr)) {
               bestErr = err;
+              bestMarked = marked;
               best = { P: a.q, Q: b.q, diff: d };
             }
           }
+        // Bisheriges Paar beibehalten (außer ein markiertes Paar löst es ab)
+        if (keep.length === 2) {
+          const keepMarked = keep.every((q) => q.type === "intersection");
+          const d = turn(keep[0], keep[1]);
+          if (Math.abs(d) <= 8 && (keepMarked || !bestMarked))
+            best = { P: keep[0], Q: keep[1], diff: d };
+        }
         if (!best) return null;
         const { P, Q, diff } = best;
         const u = Geo.unit({ x: Q.x - P.x, y: Q.y - P.y });
@@ -10612,7 +10632,7 @@
         // Nullpunkt nah an einem der Punkte → genau darauf
         if (Geo.dist(zero, P) < tol) zero = { x: P.x, y: P.y };
         else if (Geo.dist(zero, Q) < tol) zero = { x: Q.x, y: Q.y };
-        return { x: zero.x, y: zero.y, rot: gd.rot + diff };
+        return { x: zero.x, y: zero.y, rot: gd.rot + diff, P, Q };
       }
       // Drehung einrasten: an Linien durch den Nullpunkt auf ganze Grad
       // (0° und 90° magnetisch), sonst absolut auf ganze Grad
@@ -11907,6 +11927,7 @@
             activeTool === "pen" && !penIgnoresTouch(e) && !!gdPenStart(pos);
           if (act === "rotate" || act === "move" || (act === "body" && !lineTool && !penDraws)) {
             interact.startState = { ...gd };
+            interact.gdPair = null;
             interact.gdStartAng = Math.atan2(pos.y - gd.y, pos.x - gd.x);
             container.setPointerCapture(e.pointerId);
             interact.mode = act === "rotate" ? "gd-rotate" : act === "move" ? "gd-move" : "gd-body";
@@ -11996,6 +12017,10 @@
         )
           interact.mode = "gd-move";
         if (interact.mode === "gd-move") {
+          // Immer von der Drehung beim Anfassen aus rechnen: Sonst verstellt
+          // jedes Einrasten die Drehung für die nächste Bewegung, und das
+          // Geodreieck springt zwischen mehreren Punktepaaren hin und her.
+          gd.rot = interact.startState.rot;
           const p = gdSnapZero(
             interact.startState.x + (pos.x - interact.startX),
             interact.startState.y + (pos.y - interact.startY),
@@ -12003,8 +12028,9 @@
           // lange Kante über zwei Punkte gelegt → genau durch beide einrasten
           // (Liegt die Mittellinie auf einer Linie – Lot –, nur wenn sich die
           // Drehung dabei nicht ändert, z. B. bei der Mittelsenkrechten.)
-          let two = gdSnapTwoPoints(p);
+          let two = gdSnapTwoPoints(p, interact.gdPair);
           if (two && gdZeroMode === "perp" && Math.abs(two.rot - gd.rot) > 0.6) two = null;
+          interact.gdPair = two ? { P: two.P, Q: two.Q } : null;
           gdTwoPoint = !!two;
           gd.x = two ? two.x : p.x;
           gd.y = two ? two.y : p.y;
