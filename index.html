@@ -7433,16 +7433,16 @@
             g.gd(F, -90, h, [0.2, 0.5, 0.5]);
             g.mark(Ps, "green");
             gLine(g);
-            sLine(g);
-            g.right(F, G2, S2, 9);
+            sLine(g, "faint");
+            g.right(F, G2, S2, 9, "faint");
             pF(g);
             g.pt(Ps, "P", "ol");
           }),
           illu((g) => {
             g.gd(Ps, 0, h, [0.2, 0.9, 0.3]);
             gLine(g);
-            sLine(g);
-            g.right(F, G2, S2, 9);
+            sLine(g, "faint");
+            g.right(F, G2, S2, 9, "faint");
             g.seg(IG.P(30, Ps.y), IG.P(240, Ps.y), "new");
             g.right(Ps, IG.P(240, Ps.y), S2, 9, "new");
             dimAt(g, 215, Ps.y, G1.y);
@@ -9041,6 +9041,7 @@
               hint: "Auf s misst du gleich 3 cm ab – darum muss sie länger sein.",
               illustration: ILL_PA.senkrecht[3],
               autoTool: "pen",
+              helper: true, // s ist nur eine Hilfslinie (hellgrau)
               validate: () => stepPerpS(T().F, T().g, 4),
             },
             {
