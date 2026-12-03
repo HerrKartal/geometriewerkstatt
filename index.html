@@ -728,9 +728,22 @@
       .tutorial-footer .tutorial-nav {
         margin-left: auto;
       }
+      /* Die globale Regel „svg { width:100% }“ zieht die Bilder auf volle Kartenbreite.
+         Damit hohe Bilder auf kleinen Bildschirmen nicht die ganze Karte füllen,
+         wird die Höhe an die Bildschirmhöhe gekoppelt (Zeichnung bleibt zentriert). */
       .step-illustration svg {
         max-width: 100%;
         height: auto;
+        max-height: 34dvh;
+      }
+      @media (max-width: 639px) {
+        .step-illustration {
+          padding: 8px;
+          margin-bottom: 10px;
+        }
+        .step-illustration svg {
+          max-height: min(22dvh, 160px);
+        }
       }
       .progress-dot {
         width: 7px;
