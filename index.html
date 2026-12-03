@@ -4542,6 +4542,37 @@
         Tut.mark("U", [U], "green");
         return true;
       }
+      // Rechtwinkliges Dreieck (umkreis-gd): U fällt genau auf die schon
+      // gesetzte Mitte M₁/M₂ der längsten Seite. Dort lässt sich kein zweiter
+      // Punkt setzen – darum zählt dieser Mittelpunkt selbst als U.
+      function stepCircumcenterOnMid() {
+        const t = T();
+        if (!t.U) return false;
+        const at = (name) =>
+          Geo.points().find((q) => q.name === name && Geo.dist(q, t.U) <= CENTER_EXACT);
+        // schon erkannt (Prüfung läuft mehrfach) → gleiche Rückmeldung
+        if (t.uOnMidMsg && at("U")) return Tut.ok(t.uOnMidMsg);
+        for (const [key, side] of [["M₁", t.side1], ["M₂", t.side2]]) {
+          if (!side) continue;
+          const p = at(key);
+          if (!p) continue;
+          Tut.rename(p, "U");
+          Tut.unmark("U");
+          const V = [t.A, t.B, t.C].find((v) => v.name !== side[0].name && v.name !== side[1].name);
+          const s = [side[0].name, side[1].name].sort().join("");
+          let fast = "";
+          if (V) {
+            const a1 = Math.atan2(side[0].y - V.y, side[0].x - V.x),
+              a2 = Math.atan2(side[1].y - V.y, side[1].x - V.x);
+            let w = Math.abs(a1 - a2) * (180 / Math.PI);
+            if (w > 180) w = 360 - w;
+            if (Math.abs(w - 90) > 0.5) fast = "fast ";
+          }
+          t.uOnMidMsg = `${key} ist schon der Umkreismittelpunkt U: Das Dreieck hat ${V ? `bei ${V.name} ` : ""}${fast}einen rechten Winkel – U liegt ${fast ? "" : "genau "}in der Mitte der längsten Seite ${s}.`;
+          return Tut.ok(t.uOnMidMsg);
+        }
+        return false;
+      }
       function circumcenterOf(A, B, C) {
         const d = 2 * (A.x * (B.y - C.y) + B.x * (C.y - A.y) + C.x * (A.y - B.y));
         if (Math.abs(d) < 1e-9) return null;
@@ -9147,7 +9178,7 @@
               illustration: ILL_UG[5],
               autoTool: "point",
               gd: false,
-              validate: () => stepPointAt(T().U, "U", "U"),
+              validate: () => stepCircumcenterOnMid() || stepPointAt(T().U, "U", "U"),
             },
             {
               title: "Umkreis zeichnen",
