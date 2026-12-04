@@ -1195,11 +1195,12 @@
         height: 100%;
         display: block;
       }
-      /* Zirkelbögen: immer Bleistift (wie die Mine im echten Zirkel) */
+      /* Zirkelbögen: immer Bleistift (wie die Mine im echten Zirkel) –
+         dünn und hellgrau wie Bleistift-Linien */
       .compass-trace {
         fill: none;
-        stroke: url(#ink-pencil) #3a3a3a;
-        stroke-width: 1.5;
+        stroke: #a3a3a3;
+        stroke-width: 1.6;
         stroke-linecap: round;
         stroke-linejoin: round;
         pointer-events: none;
@@ -2726,7 +2727,7 @@
           stroke-width: 2;
         }
         .compass-trace {
-          stroke-width: 1.2;
+          stroke-width: 1.3;
         }
         .geo-line.helper,
         .geo-line[data-ink="pencil"] {
@@ -4200,8 +4201,9 @@
       // und Zirkelbögen werden dann als Hilfslinien (hellgrau) gezeichnet.
       let drawHelpers = false;
       // Stift: "pencil" (Bleistift) oder "color" (Farbstift in inkColor)
-      let inkMode = "pencil",
-        inkColor = "black"; // Farbstift: Schwarz ist Standard
+      // Standard: Farbstift Schwarz (Hauptlinien kräftig, Bleistift = dünn/grau)
+      let inkMode = "color",
+        inkColor = "black";
       function stampElements(records) {
         for (const rec of records)
           for (const n of rec.addedNodes)
@@ -12255,7 +12257,7 @@
         { id: "brown", name: "Braun", c: "#8a5a2e" },
       ];
       const INK_PENCIL = { id: "pencil", name: "Bleistift", c: "#3a3a3a" };
-      const INK_STORE = "geometriewerkstatt_ink_v2";
+      const INK_STORE = "geometriewerkstatt_ink_v3";
       const inkHex = (id) => (INKS.find((k) => k.id === id) || INK_PENCIL).c;
       function currentInk() {
         return inkMode === "pencil" ? "pencil" : inkColor;
