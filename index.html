@@ -52,6 +52,62 @@
         user-select: none;
         -webkit-user-select: none;
       }
+      /* iPad/iPhone: Doppeltippen darf nie die ganze Seite vergrößern (Safari
+         ignoriert „user-scalable=no“). Überall „manipulation“ (Wischen in
+         Listen geht weiter), auf dem Zeichenblatt „none“ (dort zoomt die App
+         selbst). Pinch-Zoom der Seite verhindert guardPageZoom() im Skript. */
+      body * {
+        touch-action: manipulation;
+      }
+      #game-container,
+      #game-container * {
+        touch-action: none;
+      }
+      /* Ist die Seite trotzdem vergrößert: normales Zoomen erlauben, damit man
+         mit zwei Fingern wieder herauskommt. */
+      html.page-zoomed body,
+      html.page-zoomed body *,
+      html.page-zoomed #game-container,
+      html.page-zoomed #game-container * {
+        touch-action: auto;
+      }
+      #zoom-reset {
+        position: fixed;
+        top: 0;
+        left: 0;
+        z-index: 5000;
+        transform-origin: 0 0;
+        display: flex;
+        justify-content: center;
+        padding: 10px 12px;
+        pointer-events: none;
+      }
+      #zoom-reset[hidden] {
+        display: none;
+      }
+      #zoom-reset > div {
+        pointer-events: auto;
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        max-width: 520px;
+        padding: 10px 12px 10px 16px;
+        border-radius: 16px;
+        background: var(--glass-bg-strong);
+        box-shadow: var(--glass-shadow);
+        font-size: 15px;
+        line-height: 1.35;
+      }
+      #zoom-reset button {
+        flex: none;
+        border: 0;
+        border-radius: 12px;
+        padding: 10px 14px;
+        background: var(--accent);
+        color: #fff;
+        font: inherit;
+        font-weight: 600;
+      }
 
       /* ===== VARIANTE C: SCHWEBENDE GLAS-CHIPS OBEN ===== */
       .top-floating-bar {
@@ -13387,6 +13443,97 @@
       });
 
       setTimeout(updateResponsiveCanvas, 50);
+
+      // ---- Seiten-Zoom auf iPad/iPhone verhindern bzw. rückgängig machen ----
+      // Safari vergrößert beim Doppeltippen oder Zusammenziehen die ganze Seite
+      // (trotz „user-scalable=no“). Dann sind Werkzeugleiste und Menü weg, und
+      // Herauszoomen geht nicht, weil das Zeichenblatt alle Finger-Gesten selbst
+      // nutzt. Darum: (1) Seiten-Zoom abfangen, (2) falls er doch passiert,
+      // automatisch zurücksetzen bzw. einen Hinweis mit Knopf zeigen.
+      (function guardPageZoom() {
+        const vv = window.visualViewport;
+        const zoomed = () => !!vv && vv.scale > 1.01;
+        // (1a) Pinch-Geste der Seite (nur Safari kennt gesture*-Ereignisse)
+        for (const type of ["gesturestart", "gesturechange"])
+          document.addEventListener(
+            type,
+            (e) => {
+              if (!zoomed()) e.preventDefault();
+            },
+            { passive: false },
+          );
+        // (1b) Doppeltippen auf Text/Flächen (Knöpfe sind per CSS geschützt,
+        // auf dem Zeichenblatt gilt touch-action: none)
+        let last = { t: -1e9, x: 0, y: 0 };
+        document.addEventListener(
+          "touchend",
+          (e) => {
+            if (e.touches.length || e.changedTouches.length !== 1) return;
+            const p = e.changedTouches[0];
+            const quick =
+              e.timeStamp - last.t < 350 && Math.hypot(p.clientX - last.x, p.clientY - last.y) < 40;
+            last = { t: e.timeStamp, x: p.clientX, y: p.clientY };
+            if (!quick || zoomed()) return;
+            const el = e.target && e.target.closest ? e.target : e.target && e.target.parentElement;
+            if (
+              el &&
+              el.closest(
+                'button, a, input, select, textarea, label, [onclick], [role="button"], #game-container',
+              )
+            )
+              return;
+            e.preventDefault();
+          },
+          { passive: false },
+        );
+        if (!vv) return;
+        // (2) Doch vergrößert → zurücksetzen; klappt das nicht, Hinweis zeigen
+        const meta = document.querySelector('meta[name="viewport"]');
+        const META = meta ? meta.getAttribute("content") : "";
+        function resetPageZoom() {
+          if (!meta) return;
+          meta.setAttribute(
+            "content",
+            "width=device-width, initial-scale=1.0, minimum-scale=1.0, maximum-scale=1.0, user-scalable=no",
+          );
+          setTimeout(() => meta.setAttribute("content", META), 200);
+        }
+        const box = document.createElement("div");
+        box.id = "zoom-reset";
+        box.hidden = true;
+        box.innerHTML =
+          "<div><span>Die Ansicht ist vergrößert. Schiebe zwei Finger zusammen oder tippe auf „Zurück“.</span>" +
+          '<button type="button">Zurück</button></div>';
+        document.body.appendChild(box);
+        box.querySelector("button").addEventListener("click", resetPageZoom);
+        let timer = null,
+          autoTried = false;
+        function update() {
+          const z = zoomed();
+          document.documentElement.classList.toggle("page-zoomed", z);
+          if (!z) {
+            box.hidden = true;
+            autoTried = false;
+            return;
+          }
+          // Hinweis genau in den sichtbaren Ausschnitt legen, in normaler Größe
+          box.style.width = vv.width * vv.scale + "px";
+          box.style.transform = `translate(${vv.offsetLeft}px, ${vv.offsetTop}px) scale(${1 / vv.scale})`;
+          // Erst wenn die Geste vorbei ist: einmal automatisch zurücksetzen
+          clearTimeout(timer);
+          timer = setTimeout(() => {
+            if (!zoomed()) return;
+            if (!autoTried) {
+              autoTried = true;
+              resetPageZoom();
+              setTimeout(update, 400);
+            } else box.hidden = false;
+          }, 500);
+        }
+        vv.addEventListener("resize", update);
+        vv.addEventListener("scroll", update);
+        update();
+      })();
 
       setTool("select");
       updateHistoryButtons();
