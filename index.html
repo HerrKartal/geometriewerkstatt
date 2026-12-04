@@ -414,16 +414,13 @@
       /* Wenn Zirkel oder Geodreieck sichtbar auf dem Blatt liegen:
          leuchtender Kobalt-Stil bzw. dezenter Statuspunkt neben anderem aktivem Werkzeug */
       #btn-compass.compass-active,
-      #btn-geodreieck.compass-active,
-      #btn-ruler.compass-active,
-      #more-item-ruler.compass-active {
+      #btn-geodreieck.compass-active {
         background: rgba(67, 97, 238, 0.12);
         border-color: rgba(67, 97, 238, 0.28);
         color: var(--accent-dark);
       }
       #btn-compass.compass-active::after,
-      #btn-geodreieck.compass-active::after,
-      #btn-ruler.compass-active::after {
+      #btn-geodreieck.compass-active::after {
         content: "";
         position: absolute;
         top: 5px;
@@ -532,6 +529,319 @@
         font-size: 11px;
         font-family: inherit;
         font-weight: 600;
+      }
+
+      /* ===== ZEICHENGERÄTE: Dock-Knopf + Popover (Geodreieck / Lineal) ===== */
+      /* Knopf: Symbol des zuletzt gewählten Geräts, weicher Wechsel */
+      #btn-geodreieck .instr-icon {
+        position: relative;
+        width: 24px;
+        height: 24px;
+        margin-bottom: 2px;
+        flex-shrink: 0;
+      }
+      #btn-geodreieck .instr-icon svg {
+        position: absolute;
+        inset: 0;
+        margin: 0;
+        transition:
+          opacity 0.22s ease,
+          transform 0.38s cubic-bezier(0.34, 1.45, 0.64, 1);
+      }
+      #btn-geodreieck[data-instr="gd"] .instr-ruler,
+      #btn-geodreieck[data-instr="ruler"] .instr-gd {
+        opacity: 0;
+        transform: scale(0.55) rotate(-25deg);
+      }
+      /* Pfeil oben links (oben rechts sitzt der Statuspunkt) */
+      #toolbar #btn-geodreieck .instr-chevron {
+        position: absolute;
+        top: 6px;
+        left: 7px;
+        width: 8px;
+        height: 5px;
+        margin: 0;
+        opacity: 0.55;
+        transition:
+          transform 0.3s cubic-bezier(0.34, 1.45, 0.64, 1),
+          opacity 0.2s ease;
+      }
+      #btn-geodreieck.menu-open {
+        background: rgba(67, 97, 238, 0.14);
+        border-color: rgba(67, 97, 238, 0.3);
+        color: var(--accent-dark);
+      }
+      #btn-geodreieck.menu-open .instr-chevron {
+        transform: rotate(180deg);
+        opacity: 0.9;
+      }
+      @media (max-width: 639px) {
+        #toolbar .btn .instr-icon {
+          width: 22px;
+          height: 22px;
+          margin-bottom: 0;
+        }
+        #toolbar #btn-geodreieck .instr-chevron {
+          top: 5px;
+          left: 6px;
+        }
+      }
+
+      /* Popover über dem Knopf: Glas, Federn beim Öffnen, Karten gestaffelt */
+      .instr-popover {
+        position: fixed;
+        left: 0;
+        bottom: 0;
+        z-index: 99999;
+        width: 330px;
+        max-width: calc(100vw - 20px);
+        padding: 8px;
+        border-radius: 22px;
+        background: var(--glass-bg-strong);
+        backdrop-filter: blur(24px) saturate(180%);
+        -webkit-backdrop-filter: blur(24px) saturate(180%);
+        border: 1px solid var(--glass-border);
+        box-shadow:
+          0 24px 60px rgba(15, 23, 42, 0.2),
+          0 4px 14px rgba(15, 23, 42, 0.07),
+          0 0 0 1px var(--glass-ring);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transform: translateY(12px) scale(0.92);
+        transform-origin: var(--arrow-x, 50%) calc(100% + 10px);
+        transition:
+          opacity 0.14s ease,
+          transform 0.2s cubic-bezier(0.4, 0, 1, 1),
+          visibility 0s linear 0.2s;
+      }
+      .instr-popover.open {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transform: none;
+        transition:
+          opacity 0.2s ease,
+          transform 0.42s cubic-bezier(0.34, 1.4, 0.64, 1),
+          visibility 0s;
+      }
+      .instr-arrow {
+        position: absolute;
+        bottom: -7px;
+        left: var(--arrow-x, 50%);
+        width: 14px;
+        height: 14px;
+        margin-left: -7px;
+        background: var(--glass-bg-strong);
+        border-right: 1px solid var(--glass-border);
+        border-bottom: 1px solid var(--glass-border);
+        border-bottom-right-radius: 4px;
+        transform: rotate(45deg);
+        box-shadow: 4px 4px 8px rgba(15, 23, 42, 0.05);
+      }
+      .instr-head {
+        padding: 6px 12px 6px;
+        font-size: 11px;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: var(--text-muted);
+      }
+      .instr-card {
+        position: relative;
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        width: 100%;
+        padding: 9px 12px 9px 9px;
+        margin: 2px 0;
+        border: 0;
+        border-radius: 16px;
+        background: transparent;
+        font-family: inherit;
+        color: var(--text-main);
+        text-align: left;
+        cursor: pointer;
+        transition:
+          background 0.22s ease,
+          transform 0.16s ease;
+      }
+      .instr-popover.open .instr-card,
+      .instr-popover.open .instr-foot {
+        animation: instrIn 0.44s cubic-bezier(0.22, 1, 0.36, 1) both;
+      }
+      .instr-popover.open .instr-card + .instr-card {
+        animation-delay: 0.05s;
+      }
+      .instr-popover.open .instr-foot {
+        animation-delay: 0.1s;
+      }
+      @keyframes instrIn {
+        from {
+          opacity: 0;
+          transform: translateY(8px);
+        }
+      }
+      @media (hover: hover) {
+        .instr-card:hover {
+          background: rgba(15, 23, 42, 0.045);
+        }
+      }
+      .instr-card:active {
+        transform: scale(0.98);
+      }
+      .instr-card.on {
+        background: rgba(67, 97, 238, 0.09);
+      }
+      .instr-thumb {
+        flex: none;
+        display: grid;
+        place-items: center;
+        width: 56px;
+        height: 42px;
+        border-radius: 13px;
+        background: linear-gradient(145deg, #f1f4ff, #e3e8fb);
+        box-shadow: inset 0 0 0 1px rgba(67, 97, 238, 0.1);
+        transition:
+          background 0.3s ease,
+          box-shadow 0.3s ease,
+          transform 0.4s cubic-bezier(0.34, 1.45, 0.64, 1);
+      }
+      .instr-thumb svg {
+        width: 44px;
+        height: 30px;
+        overflow: visible;
+      }
+      .instr-thumb .th-body {
+        fill: rgba(255, 255, 255, 0.75);
+        stroke: #334155;
+        stroke-width: 1.5;
+        stroke-linejoin: round;
+        transition:
+          fill 0.3s ease,
+          stroke 0.3s ease;
+      }
+      .instr-thumb .th-line {
+        fill: none;
+        stroke: #334155;
+        stroke-width: 1.1;
+        stroke-linecap: round;
+        transition: stroke 0.3s ease;
+      }
+      .instr-thumb .th-faint {
+        stroke-dasharray: 1.5 2;
+        opacity: 0.6;
+      }
+      .instr-card.on .instr-thumb {
+        background: linear-gradient(145deg, #5271ff, #3b5bdb);
+        box-shadow: 0 6px 16px rgba(67, 97, 238, 0.32);
+        transform: rotate(-4deg);
+      }
+      .instr-card.on .th-body {
+        fill: rgba(255, 255, 255, 0.16);
+        stroke: #ffffff;
+      }
+      .instr-card.on .th-line {
+        stroke: #ffffff;
+      }
+      .instr-text {
+        flex: 1;
+        min-width: 0;
+        display: flex;
+        flex-direction: column;
+        gap: 2px;
+      }
+      .instr-text strong {
+        font-size: 14.5px;
+        font-weight: 650;
+        letter-spacing: -0.01em;
+      }
+      .instr-text small {
+        font-size: 12px;
+        line-height: 1.3;
+        color: var(--text-muted);
+      }
+      .instr-card kbd {
+        display: none;
+        flex: none;
+        padding: 2px 7px;
+        border-radius: 6px;
+        background: rgba(15, 23, 42, 0.06);
+        color: var(--text-muted);
+        font-family: inherit;
+        font-size: 11px;
+        font-weight: 600;
+      }
+      @media (hover: hover) and (pointer: fine) {
+        .instr-card kbd {
+          display: block;
+        }
+      }
+      /* Schalter: zeigt, ob das Gerät auf dem Blatt liegt */
+      .instr-switch {
+        flex: none;
+        position: relative;
+        width: 40px;
+        height: 24px;
+        border-radius: 999px;
+        background: #d5dbe5;
+        box-shadow: inset 0 1px 2px rgba(15, 23, 42, 0.12);
+        transition: background 0.25s ease;
+      }
+      .instr-switch i {
+        position: absolute;
+        top: 3px;
+        left: 3px;
+        width: 18px;
+        height: 18px;
+        border-radius: 50%;
+        background: #fff;
+        box-shadow: 0 1px 3px rgba(15, 23, 42, 0.25);
+        transition: transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .instr-card.on .instr-switch {
+        background: var(--accent);
+      }
+      .instr-card.on .instr-switch i {
+        transform: translateX(16px);
+      }
+      .instr-foot {
+        display: none;
+        align-items: center;
+        gap: 8px;
+        margin: 6px 4px 2px;
+        padding: 9px 10px 4px;
+        border-top: 1px solid rgba(15, 23, 42, 0.07);
+        font-size: 12px;
+        line-height: 1.35;
+        color: var(--text-muted);
+      }
+      .instr-foot svg {
+        flex: none;
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.6;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      @media (pointer: coarse) {
+        .instr-foot {
+          display: flex;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .instr-popover,
+        .instr-popover.open,
+        .instr-popover.open .instr-card,
+        .instr-popover.open .instr-foot,
+        .instr-switch i,
+        .instr-thumb,
+        #btn-geodreieck .instr-icon svg {
+          transition-duration: 0.01s;
+          animation: none;
+        }
       }
 
       /* ===== TUTORIAL-DETAILKARTE (#tutorial-panel) ===== */
@@ -2483,54 +2793,55 @@
           </svg>
           <span>Zirkel</span>
         </button>
+        <!-- Zeichengeräte: ein Knopf, Auswahl Geodreieck / Lineal im Popover -->
         <button
           class="btn"
           id="btn-geodreieck"
-          onclick="toggleGeodreieck()"
-          title="Geodreieck ein-/ausblenden (D)"
+          data-instr="gd"
+          onclick="toggleInstrumentMenu()"
+          title="Geodreieck & Lineal (D / R)"
+          aria-haspopup="menu"
+          aria-expanded="false"
         >
-          <svg viewBox="0 0 24 24">
-            <path
-              d="M2 19 L12 6 L22 19 Z"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linejoin="round"
-            />
-            <path
-              d="M6 19v-2M9 19v-1.3M12 19v-2.5M15 19v-1.3M18 19v-2M8.5 15a4.5 4.5 0 0 1 7 0"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.3"
-            />
+          <div class="instr-icon" aria-hidden="true">
+            <svg class="instr-gd" viewBox="0 0 24 24">
+              <path
+                d="M2 19 L12 6 L22 19 Z"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="2"
+                stroke-linejoin="round"
+              />
+              <path
+                d="M6 19v-2M9 19v-1.3M12 19v-2.5M15 19v-1.3M18 19v-2M8.5 15a4.5 4.5 0 0 1 7 0"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+              />
+            </svg>
+            <svg class="instr-ruler" viewBox="0 0 24 24">
+              <rect
+                x="1.5"
+                y="8"
+                width="21"
+                height="8"
+                rx="1.2"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.8"
+              />
+              <path
+                d="M5 8v3M8 8v2M11 8v3M14 8v2M17 8v3M20 8v2"
+                fill="none"
+                stroke="currentColor"
+                stroke-width="1.3"
+              />
+            </svg>
+          </div>
+          <span class="instr-label">Geodreieck</span>
+          <svg class="instr-chevron" viewBox="0 0 10 6" aria-hidden="true">
+            <path d="M1 5l4-4 4 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
-          <span>Geodreieck</span>
-        </button>
-        <button
-          class="btn desktop-only-tool"
-          id="btn-ruler"
-          onclick="toggleRuler()"
-          title="Lineal ein-/ausblenden (R) – zum Verbinden weit entfernter Punkte"
-        >
-          <svg viewBox="0 0 24 24">
-            <rect
-              x="1.5"
-              y="8"
-              width="21"
-              height="8"
-              rx="1.2"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.8"
-            />
-            <path
-              d="M5 8v3M8 8v2M11 8v3M14 8v2M17 8v3M20 8v2"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="1.3"
-            />
-          </svg>
-          <span>Lineal</span>
         </button>
         <button
           class="btn"
@@ -2660,35 +2971,61 @@
     </div>
 
     <!-- MEHR-WERKZEUGE-DROPDOWN (Smartphone) -->
-    <div class="dropdown-menu" id="more-dropdown">
+    <!-- ZEICHENGERÄTE-POPOVER (Geodreieck / Lineal) -->
+    <div class="instr-popover" id="instr-popover" role="menu" aria-label="Zeichengeräte">
+      <div class="instr-head">Zeichengeräte</div>
       <button
-        class="dropdown-item"
-        id="more-item-ruler"
-        onclick="
-          closeMoreDropdown();
-          toggleRuler();
-        "
+        class="instr-card"
+        id="instr-card-gd"
+        role="menuitemcheckbox"
+        aria-checked="false"
+        onclick="pickInstrument('gd')"
       >
-        <svg viewBox="0 0 24 24">
-          <rect
-            x="1.5"
-            y="8"
-            width="21"
-            height="8"
-            rx="1.2"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.8"
-          />
-          <path
-            d="M5 8v3M8 8v2M11 8v3M14 8v2M17 8v3M20 8v2"
-            fill="none"
-            stroke="currentColor"
-            stroke-width="1.3"
-          />
-        </svg>
-        <span>Lineal ein-/ausblenden</span>
+        <div class="instr-thumb" aria-hidden="true">
+          <svg viewBox="0 0 48 32">
+            <path d="M3 28 L24 5 L45 28 Z" class="th-body" />
+            <path d="M8 28v-2.6M12 28v-1.6M16 28v-2.6M20 28v-1.6M24 28v-3.4M28 28v-1.6M32 28v-2.6M36 28v-1.6M40 28v-2.6" class="th-line" />
+            <path d="M16.5 23.5a7.5 7.5 0 0 1 15 0" class="th-line" />
+            <path d="M24 28V13" class="th-line th-faint" />
+          </svg>
+        </div>
+        <div class="instr-text">
+          <strong>Geodreieck</strong>
+          <small>16 cm · Winkel, Senkrechte, Parallelen</small>
+        </div>
+        <kbd>D</kbd>
+        <span class="instr-switch" aria-hidden="true"><i></i></span>
       </button>
+      <button
+        class="instr-card"
+        id="instr-card-ruler"
+        role="menuitemcheckbox"
+        aria-checked="false"
+        onclick="pickInstrument('ruler')"
+      >
+        <div class="instr-thumb" aria-hidden="true">
+          <svg viewBox="0 0 48 32">
+            <rect x="3" y="10" width="42" height="12" rx="2" class="th-body" />
+            <path d="M7 10v4.5M10 10v2.5M13 10v2.5M16 10v4.5M19 10v2.5M22 10v2.5M25 10v4.5M28 10v2.5M31 10v2.5M34 10v4.5M37 10v2.5M40 10v2.5" class="th-line" />
+          </svg>
+        </div>
+        <div class="instr-text">
+          <strong>Lineal</strong>
+          <small>5–60 cm · weit entfernte Punkte verbinden</small>
+        </div>
+        <kbd>R</kbd>
+        <span class="instr-switch" aria-hidden="true"><i></i></span>
+      </button>
+      <div class="instr-foot">
+        <svg viewBox="0 0 24 24" aria-hidden="true">
+          <path d="M8 13V5.5a1.5 1.5 0 0 1 3 0V12M11 11.5V4.5a1.5 1.5 0 0 1 3 0V12M14 11.5V6a1.5 1.5 0 0 1 3 0v8c0 4-2.5 7-6.5 7S5 18.5 4 16l-1.6-3.6a1.4 1.4 0 0 1 2.4-1.4L8 14" />
+        </svg>
+        Mit zwei Fingern auf dem Gerät drehst und schiebst du es.
+      </div>
+      <i class="instr-arrow" aria-hidden="true"></i>
+    </div>
+
+    <div class="dropdown-menu" id="more-dropdown">
       <button
         class="dropdown-item"
         id="more-item-angle"
@@ -4835,7 +5172,7 @@
       // (Tut.gdMade) und im aktuellen Schritt entstanden sind (Tut.fresh).
       // =====================================================================
       const GD_HINT_SHOW =
-        "Tippe unten auf „Geodreieck“, um das Geodreieck einzublenden.";
+        "Tippe unten auf „Geodreieck“ und schalte das Geodreieck ein.";
       const GD_HINT_PEN =
         "Zeichne mit dem Stift an der Kante des Geodreiecks – nicht mit dem Linien-Werkzeug.";
       // Schritte zum Verbinden: Geodreieck oder Lineal
@@ -5336,7 +5673,7 @@
         return msg ? Tut.ok(msg) : true;
       }
       function stepGdMoved(cm) {
-        if (!gd.visible) return Tut.fail("Tippe unten auf „Geodreieck“.");
+        if (!gd.visible) return Tut.fail(GD_HINT_SHOW);
         const s = stepMemo("pos", () => ({ x: gd.x, y: gd.y }));
         const d = Geo.dist(gd, s);
         if (d < cmToPx(cm))
@@ -5346,7 +5683,7 @@
         return Tut.ok(`um ${fmtCm1(d)} cm verschoben`);
       }
       function stepGdTurned(deg) {
-        if (!gd.visible) return Tut.fail("Tippe unten auf „Geodreieck“.");
+        if (!gd.visible) return Tut.fail(GD_HINT_SHOW);
         const s = stepMemo("rot", () => gd.rot);
         const d = Math.abs(((((gd.rot - s) % 360) + 540) % 360) - 180);
         if (d < deg)
@@ -8083,7 +8420,7 @@
           steps: [
             {
               title: "Hinlegen und verschieben",
-              description: `Tippe unten auf <strong>Geodreieck</strong> ${UI_ICO.gd}. Fasse es am blauen Griff ${UI_ICO.move} in der Mitte an und <strong>verschiebe</strong> es.`,
+              description: `Tippe unten auf <strong>Geodreieck</strong> ${UI_ICO.gd} und schalte im Menü das <strong>Geodreieck</strong> ein. Fasse es am blauen Griff ${UI_ICO.move} in der Mitte an und <strong>verschiebe</strong> es.`,
               hint: "Der Nullpunkt (die 0 in der Mitte der langen Kante) rastet an Punkten und Linien ein.",
               illustration: ILL_GB[0],
               autoTool: "select",
@@ -10557,7 +10894,7 @@
       function toggleGeodreieck() {
         gd.visible = !gd.visible;
         gdGroup.classList.toggle("visible", gd.visible);
-        document.getElementById("btn-geodreieck").classList.toggle("compass-active", gd.visible);
+        syncInstrumentUI("gd");
         if (gd.visible) {
           gdPlaceInView();
           gdRender();
@@ -10659,10 +10996,7 @@
       function toggleRuler() {
         ruler.visible = !ruler.visible;
         rulerGroup.classList.toggle("visible", ruler.visible);
-        for (const id of ["btn-ruler", "more-item-ruler"]) {
-          const b = document.getElementById(id);
-          if (b) b.classList.toggle("compass-active", ruler.visible);
-        }
+        syncInstrumentUI("ruler");
         if (ruler.visible) {
           rulerPlaceInView();
           rulerBuild();
@@ -10670,6 +11004,98 @@
         }
         hideBubble();
       }
+
+      // ---- Zeichengeräte-Knopf im Dock + Popover ----
+      // Der Knopf zeigt das zuletzt eingeblendete Gerät; der Punkt oben rechts
+      // leuchtet, solange eines auf dem Blatt liegt. Im Popover schaltet jede
+      // Karte ihr Gerät ein/aus (beide gleichzeitig möglich).
+      let instrMenuOpen = false,
+        lastInstrument = "gd",
+        instrCloseTimer = null;
+      function syncInstrumentUI(changed) {
+        if (changed === "gd" && gd.visible) lastInstrument = "gd";
+        if (changed === "ruler" && ruler.visible) lastInstrument = "ruler";
+        if (gd.visible && !ruler.visible) lastInstrument = "gd";
+        if (ruler.visible && !gd.visible) lastInstrument = "ruler";
+        const btn = document.getElementById("btn-geodreieck");
+        if (btn) {
+          btn.dataset.instr = lastInstrument;
+          btn.classList.toggle("compass-active", gd.visible || ruler.visible);
+          const label = btn.querySelector(".instr-label");
+          if (label) label.textContent = lastInstrument === "gd" ? "Geodreieck" : "Lineal";
+        }
+        for (const [id, on] of [
+          ["instr-card-gd", gd.visible],
+          ["instr-card-ruler", ruler.visible],
+        ]) {
+          const c = document.getElementById(id);
+          if (!c) continue;
+          c.classList.toggle("on", on);
+          c.setAttribute("aria-checked", on ? "true" : "false");
+        }
+      }
+      function positionInstrumentMenu() {
+        const pop = document.getElementById("instr-popover"),
+          btn = document.getElementById("btn-geodreieck");
+        const r = btn.getBoundingClientRect();
+        const w = pop.offsetWidth || 330;
+        const cx = r.left + r.width / 2;
+        const left = Math.max(10, Math.min(cx - w / 2, window.innerWidth - w - 10));
+        pop.style.left = left + "px";
+        pop.style.bottom = window.innerHeight - r.top + 12 + "px";
+        pop.style.setProperty("--arrow-x", Math.max(22, Math.min(w - 22, cx - left)) + "px");
+      }
+      function openInstrumentMenu() {
+        clearTimeout(instrCloseTimer);
+        closeAppMenu();
+        closeMeasureDropdown();
+        closeLineDropdown();
+        closeMoreDropdown();
+        syncInstrumentUI();
+        const pop = document.getElementById("instr-popover"),
+          btn = document.getElementById("btn-geodreieck");
+        positionInstrumentMenu();
+        pop.classList.add("open");
+        btn.classList.add("menu-open");
+        btn.setAttribute("aria-expanded", "true");
+        instrMenuOpen = true;
+        requestAnimationFrame(() =>
+          document.addEventListener("pointerdown", closeInstrumentMenuOutside),
+        );
+      }
+      function closeInstrumentMenu() {
+        clearTimeout(instrCloseTimer);
+        const pop = document.getElementById("instr-popover"),
+          btn = document.getElementById("btn-geodreieck");
+        if (pop) pop.classList.remove("open");
+        if (btn) {
+          btn.classList.remove("menu-open");
+          btn.setAttribute("aria-expanded", "false");
+        }
+        instrMenuOpen = false;
+        document.removeEventListener("pointerdown", closeInstrumentMenuOutside);
+      }
+      function toggleInstrumentMenu() {
+        if (instrMenuOpen) closeInstrumentMenu();
+        else openInstrumentMenu();
+      }
+      function closeInstrumentMenuOutside(e) {
+        if (
+          !document.getElementById("instr-popover").contains(e.target) &&
+          !document.getElementById("btn-geodreieck").contains(e.target)
+        )
+          closeInstrumentMenu();
+      }
+      // Karte angetippt: Gerät ein-/ausblenden, Schalter animiert, dann zu
+      function pickInstrument(which) {
+        if (which === "gd") toggleGeodreieck();
+        else toggleRuler();
+        clearTimeout(instrCloseTimer);
+        instrCloseTimer = setTimeout(closeInstrumentMenu, 320);
+      }
+      window.addEventListener("resize", () => {
+        if (instrMenuOpen) positionInstrumentMenu();
+      });
       // Die Skalen-Kante als Zeichenkante für den Stift
       function rulerEdge() {
         const o = { x: ruler.x, y: ruler.y },
@@ -10739,6 +11165,114 @@
           return true;
         }
         return false;
+      }
+      // =====================================================================
+      // ZWEI FINGER auf Geodreieck oder Lineal: drehen und schieben wie ein
+      // echtes Gerät auf dem Papier (kein Zoomen, Größe bleibt maßstabsgetreu).
+      // Liegt mindestens ein Finger auf dem Werkzeug, folgt es beiden Fingern:
+      // Mitte → Verschieben, Winkel zwischen den Fingern → Drehen. Dabei rastet
+      // es ein wie mit den Griffen (Kante durch 2 Punkte, Nullpunkt auf Punkt …).
+      // Beide Finger neben dem Werkzeug → das Blatt zoomt wie bisher.
+      // =====================================================================
+      function touchWorld(t) {
+        const ctm = canvas.getScreenCTM();
+        const pt = canvas.createSVGPoint();
+        pt.x = t.clientX;
+        pt.y = t.clientY;
+        return ctm ? pt.matrixTransform(ctm.inverse()) : { x: pt.x, y: pt.y };
+      }
+      function toolUnderTouch(t) {
+        const el = document.elementFromPoint(t.clientX, t.clientY);
+        if (!el || !el.closest) return null;
+        if (ruler.visible && el.closest("#ruler-group")) return "ruler";
+        if (gd.visible && el.closest("#gd-group")) return "gd";
+        return null;
+      }
+      function twistStart(e) {
+        const t0 = e.touches[0],
+          t1 = e.touches[1];
+        const tool = toolUnderTouch(t0) || toolUnderTouch(t1);
+        if (!tool) return false;
+        const obj = tool === "gd" ? gd : ruler;
+        interact.mode = "twist";
+        interact.twist = {
+          tool,
+          start: { x: obj.x, y: obj.y, rot: obj.rot },
+          p0: touchWorld(t0),
+          p1: touchWorld(t1),
+          id0: t0.identifier,
+          id1: t1.identifier,
+          pair: null,
+        };
+        return true;
+      }
+      function twistMove(e) {
+        const tw = interact.twist;
+        if (!tw) return;
+        const find = (id) => [...e.touches].find((t) => t.identifier === id);
+        const a = find(tw.id0),
+          b = find(tw.id1);
+        if (!a || !b) return;
+        const q0 = touchWorld(a),
+          q1 = touchWorld(b);
+        // Drehung um die Mitte zwischen den Fingern + Verschiebung der Mitte
+        const th =
+          Math.atan2(q1.y - q0.y, q1.x - q0.x) - Math.atan2(tw.p1.y - tw.p0.y, tw.p1.x - tw.p0.x);
+        const mp = { x: (tw.p0.x + tw.p1.x) / 2, y: (tw.p0.y + tw.p1.y) / 2 },
+          mq = { x: (q0.x + q1.x) / 2, y: (q0.y + q1.y) / 2 };
+        const dx = tw.start.x - mp.x,
+          dy = tw.start.y - mp.y,
+          c = Math.cos(th),
+          s = Math.sin(th);
+        const x = mq.x + dx * c - dy * s,
+          y = mq.y + dx * s + dy * c;
+        const rot = tw.start.rot + (th * 180) / Math.PI;
+        let txt = null;
+        if (tw.tool === "gd") {
+          gd.x = x;
+          gd.y = y;
+          gd.rot = gdSnapRotation(rot);
+          const p = gdSnapZero(x, y);
+          let two = gdSnapTwoPoints(p, tw.pair);
+          if (two && gdZeroMode === "perp" && Math.abs(two.rot - gd.rot) > 0.6) two = null;
+          tw.pair = two ? { P: two.P, Q: two.Q } : null;
+          gdTwoPoint = !!two;
+          gd.x = two ? two.x : p.x;
+          gd.y = two ? two.y : p.y;
+          if (two) gd.rot = two.rot;
+          gdRender();
+          markGdAction();
+          txt = (two ? null : gdTooShortText()) || gdStatusText();
+        } else {
+          ruler.x = x;
+          ruler.y = y;
+          const r = rulerSnapRotation(rot);
+          ruler.rot = r.rot;
+          let z = { x, y };
+          const sn = checkSnapWithIntersections(x, y);
+          if (sn) z = { x: sn.x, y: sn.y };
+          const two = edgeSnapTwoPoints(ruler.rot, z, tw.pair, 0, ruler.len);
+          tw.pair = two ? { P: two.P, Q: two.Q } : null;
+          ruler.x = two ? two.x : z.x;
+          ruler.y = two ? two.y : z.y;
+          if (two) ruler.rot = two.rot;
+          rulerRender();
+          txt = two
+            ? `Kante durch 2 Punkte ✓ · Abstand ${gdFmtCm(Geo.dist(two.P, two.Q))} cm`
+            : r.q
+              ? "Kante durch den Punkt ✓"
+              : null;
+        }
+        const at = { clientX: (a.clientX + b.clientX) / 2, clientY: Math.min(a.clientY, b.clientY) };
+        if (txt) showBubbleText(at, txt);
+        else hideBubble();
+      }
+      function twistEnd() {
+        interact.twist = null;
+        gdTwoPoint = false;
+        hideBubble();
+        finishInteraction();
+        interact.active = false;
       }
       // Punkt-Werkzeug an der Skalen-Kante: auf Millimeter-Striche
       function rulerSnapPoint(pos) {
@@ -11718,6 +12252,7 @@
           closeMeasureDropdown();
           closeLineDropdown();
           closeMoreDropdown();
+          closeInstrumentMenu();
           dropdown.classList.add("open");
           positionDropdown(dropdown, btn);
           requestAnimationFrame(() =>
@@ -11751,6 +12286,7 @@
           closeAppMenu();
           closeMeasureDropdown();
           closeLineDropdown();
+          closeInstrumentMenu();
           dropdown.classList.add("open");
           positionDropdown(dropdown, btn);
           requestAnimationFrame(() =>
@@ -11784,6 +12320,7 @@
           closeLineDropdown();
           closeAppMenu();
           closeMoreDropdown();
+          closeInstrumentMenu();
           dropdown.classList.add("open");
           positionDropdown(dropdown, btn);
           requestAnimationFrame(() =>
@@ -11825,6 +12362,7 @@
           closeTutorialDropdown();
           closeAppMenu();
           closeMoreDropdown();
+          closeInstrumentMenu();
           dropdown.classList.add("open");
           positionDropdown(dropdown, document.getElementById("btn-line"));
           requestAnimationFrame(() =>
@@ -12295,19 +12833,21 @@
         closeTutorialDropdown();
         closeAppMenu();
         closeMoreDropdown();
+        closeInstrumentMenu();
         updateMeasureHighlights();
         if (tool !== "line-parallel" && tool !== "line-perpendicular")
           hintBanner.classList.remove("visible");
       }
 
       function onStart(e) {
-        if (interact.mode === "pinch") return;
+        if (interact.mode === "pinch" || interact.mode === "twist") return;
         if (e.pointerType === "mouse" && e.button !== 0) return; // nur linke Maustaste
         if (
           e.target.closest("#toolbar") ||
           e.target.closest("#top-floating-bar") ||
           e.target.closest("#pill-hint-chip") ||
           e.target.closest(".dropdown-menu") ||
+          e.target.closest("#instr-popover") ||
           e.target.closest("#tutorial-panel") ||
           e.target.closest("#compass-ui") ||
           e.target.closest("#selection-ui") ||
@@ -12401,7 +12941,7 @@
                   ? "Setze den Stift an der Skalen-Kante des Lineals an."
                   : gd.visible
                     ? "Setze den Stift an einer Kante des Geodreiecks an."
-                    : "Blende zuerst das Geodreieck ein (Button „Geodreieck“ oder Taste D).",
+                    : "Blende zuerst das Geodreieck ein (unten „Geodreieck“ oder Taste D).",
             );
             interact.active = false;
             return;
@@ -12454,7 +12994,7 @@
       const COMPASS_MODES = ["drag", "resize", "rotate-draw", "rotate-free", "pin-wait"];
 
       function onMove(e) {
-        if (interact.mode === "pinch") return;
+        if (interact.mode === "pinch" || interact.mode === "twist") return;
         if (!interact.active) return;
         interact.isDragging = true;
         const clientPos = getClientPos(e),
@@ -12663,7 +13203,7 @@
       let lastTap = { time: 0, label: null };
 
       function onEnd(e) {
-        if (interact.mode === "pinch") return;
+        if (interact.mode === "pinch" || interact.mode === "twist") return;
         if (!interact.active) return;
         if (container.hasPointerCapture(e.pointerId))
           container.releasePointerCapture(e.pointerId);
@@ -13601,6 +14141,9 @@
             intersectionIndicator.classList.remove("visible");
 
             interact.active = true;
+            // Liegt ein Finger auf dem Geodreieck oder Lineal? → das Werkzeug
+            // mit zwei Fingern drehen und schieben (statt das Blatt zu zoomen)
+            if (twistStart(e)) return;
             interact.mode = "pinch";
             interact.initialPinchDist = Math.hypot(
               e.touches[0].clientX - e.touches[1].clientX,
@@ -13625,6 +14168,11 @@
       container.addEventListener(
         "touchmove",
         (e) => {
+          if (interact.mode === "twist") {
+            e.preventDefault();
+            if (e.touches.length >= 2) twistMove(e);
+            return;
+          }
           if (e.touches.length === 2 && interact.mode === "pinch") {
             e.preventDefault();
             const currentDist = Math.hypot(
@@ -13654,10 +14202,17 @@
       );
 
       container.addEventListener("touchend", (e) => {
+        if (interact.mode === "twist" && e.touches.length < 2) {
+          twistEnd();
+          return;
+        }
         if (interact.mode === "pinch" && e.touches.length < 2) {
           interact.active = false;
           interact.mode = null;
         }
+      });
+      container.addEventListener("touchcancel", (e) => {
+        if (interact.mode === "twist" && e.touches.length < 2) twistEnd();
       });
 
       // Mausrad zoomt, Zwei-Finger-Wischen auf dem Trackpad verschiebt,
