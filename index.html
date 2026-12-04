@@ -1213,9 +1213,11 @@
       }
       /* Farbstifte: Strich mit leichter Buntstift-Körnung (Muster #ink-…,
          erzeugt von buildInkPatterns()); Farbe steht in data-ink */
-      /* Bleistift-Linien sehen aus wie Zirkelbögen: fein und grau */
-      .geo-line[data-ink="pencil"] {
-        stroke-width: 1.5;
+      /* Bleistift-Linien sehen aus wie die Hilfslinien: dünn und hellgrau */
+      .geo-line[data-ink="pencil"],
+      #preview-layer .geo-line[data-ink="pencil"] {
+        stroke: #a3a3a3;
+        stroke-width: 1.6;
       }
       .geo-line[data-ink="black"],
       #preview-layer .geo-line[data-ink="black"] {
@@ -1244,9 +1246,6 @@
       .geo-line[data-ink="brown"],
       #preview-layer .geo-line[data-ink="brown"] {
         stroke: url(#ink-brown) #8a5a2e;
-      }
-      #preview-layer .geo-line[data-ink="pencil"] {
-        stroke: url(#ink-pencil) #3a3a3a;
       }
       /* Hilfslinien und -bögen (Tutorial-Schritte mit helper: true):
          hellgrau und dünn wie mit dem Bleistift */
@@ -1628,7 +1627,8 @@
         .geo-line {
           stroke-width: 5;
         }
-        .geo-line.helper {
+        .geo-line.helper,
+        .geo-line[data-ink="pencil"] {
           stroke-width: 2.5;
         }
       }
@@ -2728,10 +2728,8 @@
         .compass-trace {
           stroke-width: 1.2;
         }
+        .geo-line.helper,
         .geo-line[data-ink="pencil"] {
-          stroke-width: 1.2;
-        }
-        .geo-line.helper {
           stroke-width: 1.3;
         }
         .compass-trace.helper {
@@ -12326,7 +12324,7 @@
         );
         const pen = document.getElementById("btn-pen");
         // Bleistift: hellgrauer Punkt (wie der Strich)
-        pen.style.setProperty("--pen-dot", inkMode === "pencil" ? "#8f8f8f" : inkHex(inkColor));
+        pen.style.setProperty("--pen-dot", inkMode === "pencil" ? "#a3a3a3" : inkHex(inkColor));
         pen.title =
           "Stift: an den Kanten von Geodreieck oder Lineal zeichnen (S) – " +
           (inkMode === "pencil" ? "Bleistift" : "Farbstift " + INKS.find((k) => k.id === inkColor).name);
