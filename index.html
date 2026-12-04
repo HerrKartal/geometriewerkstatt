@@ -414,13 +414,16 @@
       /* Wenn Zirkel oder Geodreieck sichtbar auf dem Blatt liegen:
          leuchtender Kobalt-Stil bzw. dezenter Statuspunkt neben anderem aktivem Werkzeug */
       #btn-compass.compass-active,
-      #btn-geodreieck.compass-active {
+      #btn-geodreieck.compass-active,
+      #btn-ruler.compass-active,
+      #more-item-ruler.compass-active {
         background: rgba(67, 97, 238, 0.12);
         border-color: rgba(67, 97, 238, 0.28);
         color: var(--accent-dark);
       }
       #btn-compass.compass-active::after,
-      #btn-geodreieck.compass-active::after {
+      #btn-geodreieck.compass-active::after,
+      #btn-ruler.compass-active::after {
         content: "";
         position: absolute;
         top: 5px;
@@ -1125,9 +1128,63 @@
       #gd-group [data-gd="move"] {
         cursor: grab;
       }
+      /* ===== LINEAL (Länge verstellbar, Kante mit cm/mm-Skala oben) ===== */
+      #ruler-group {
+        display: none;
+      }
+      #ruler-group.visible {
+        display: block;
+      }
+      #ruler-group .ruler-body {
+        fill: rgba(255, 246, 205, 0.42);
+        stroke: #2b2a29;
+        stroke-width: 0.8;
+        pointer-events: fill;
+        cursor: grab;
+      }
+      #ruler-group .ruler-ticks {
+        fill: none;
+        stroke: #2b2a29;
+        stroke-width: 0.55;
+        pointer-events: none;
+      }
+      #ruler-group .ruler-nums text {
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 11px;
+        font-weight: 600;
+        fill: #2b2a29;
+        text-anchor: middle;
+        pointer-events: none;
+      }
+      #ruler-group .ruler-unit {
+        font-family: "Segoe UI", Arial, sans-serif;
+        font-size: 10px;
+        fill: #64748b;
+        pointer-events: none;
+      }
+      #ruler-group .gd-handle {
+        fill: rgba(33, 150, 243, 0.9);
+        pointer-events: none;
+      }
+      #ruler-group .ruler-len-handle {
+        fill: rgba(245, 158, 11, 0.95);
+        pointer-events: none;
+      }
+      #ruler-group .gd-stem {
+        stroke: rgba(33, 150, 243, 0.7);
+        stroke-width: 2;
+      }
+      #ruler-group [data-ruler="rotate"],
+      #ruler-group [data-ruler="move"] {
+        cursor: grab;
+      }
+      #ruler-group [data-ruler="len"] {
+        cursor: ew-resize;
+      }
       /* Stift */
       .cursor-pen,
-      .cursor-pen #gd-group .gd-body {
+      .cursor-pen #gd-group .gd-body,
+      .cursor-pen #ruler-group .ruler-body {
         cursor: crosshair;
       }
       #preview-layer .pen-preview {
@@ -2450,6 +2507,32 @@
           <span>Geodreieck</span>
         </button>
         <button
+          class="btn desktop-only-tool"
+          id="btn-ruler"
+          onclick="toggleRuler()"
+          title="Lineal ein-/ausblenden (R) – zum Verbinden weit entfernter Punkte"
+        >
+          <svg viewBox="0 0 24 24">
+            <rect
+              x="1.5"
+              y="8"
+              width="21"
+              height="8"
+              rx="1.2"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.8"
+            />
+            <path
+              d="M5 8v3M8 8v2M11 8v3M14 8v2M17 8v3M20 8v2"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="1.3"
+            />
+          </svg>
+          <span>Lineal</span>
+        </button>
+        <button
           class="btn"
           id="btn-pen"
           onclick="setTool('pen')"
@@ -2578,6 +2661,34 @@
 
     <!-- MEHR-WERKZEUGE-DROPDOWN (Smartphone) -->
     <div class="dropdown-menu" id="more-dropdown">
+      <button
+        class="dropdown-item"
+        id="more-item-ruler"
+        onclick="
+          closeMoreDropdown();
+          toggleRuler();
+        "
+      >
+        <svg viewBox="0 0 24 24">
+          <rect
+            x="1.5"
+            y="8"
+            width="21"
+            height="8"
+            rx="1.2"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.8"
+          />
+          <path
+            d="M5 8v3M8 8v2M11 8v3M14 8v2M17 8v3M20 8v2"
+            fill="none"
+            stroke="currentColor"
+            stroke-width="1.3"
+          />
+        </svg>
+        <span>Lineal ein-/ausblenden</span>
+      </button>
       <button
         class="dropdown-item"
         id="more-item-angle"
@@ -3010,6 +3121,8 @@
               <circle class="hit-area" cx="0" cy="-95" r="24" data-gd="move" />
             </g>
           </g>
+          <!-- LINEAL: Inhalt baut rulerBuild() (Länge verstellbar) -->
+          <g id="ruler-group"></g>
           <g id="preview-layer"></g>
           <g id="compass-group" transform="translate(400, 300)">
             <g id="compass-inner">
@@ -4132,6 +4245,16 @@
           const el = l && (l.el || l);
           return !!(el && el.dataset && /^gd-/.test(el.dataset.made || ""));
         },
+        // Linie am Lineal gezeichnet?
+        rulerMade(l) {
+          const el = l && (l.el || l);
+          return !!(el && el.dataset && el.dataset.made === "ruler-pen");
+        },
+        // Zum VERBINDEN (Dreiecksseiten, Linie durch zwei Punkte) zählt auch
+        // das Lineal – für rechte Winkel und Parallelen nur das Geodreieck.
+        edgeMade(l) {
+          return Tut.gdMade(l) || Tut.rulerMade(l);
+        },
         // Rückgabe für validate(): erledigt + kurze Rückmeldung
         ok(msg) {
           return { ok: true, msg };
@@ -4416,14 +4539,14 @@
         );
         if (!near.length)
           return Tut.fail(
-            "Verbinde die beiden grün markierten Schnittpunkte mit dem Stift am Geodreieck.",
+            "Verbinde die beiden grün markierten Schnittpunkte mit dem Stift am Geodreieck. Liegen sie weiter als 16 cm auseinander, nimm das Lineal.",
           );
         // Die Linie muss genau durch beide Schnittpunkte gehen (≤ 0,7 mm),
         // sonst liegt später der Umkreismittelpunkt daneben.
         const l = near.find((l) => S.every((s) => distToLine(s, l) <= LINE_EXACT));
         if (!l)
           return Tut.fail(
-            "Die Linie geht nicht genau durch die grünen Schnittpunkte. Mach sie rückgängig (Zurück) und schiebe das Geodreieck so, dass die lange Kante über beiden grünen Punkten liegt – es rastet dann genau ein.",
+            "Die Linie geht nicht genau durch die grünen Schnittpunkte. Mach sie rückgängig (Zurück) und schiebe das Geodreieck (oder Lineal) so, dass die Kante über beiden grünen Punkten liegt – es rastet dann genau ein.",
           );
         T()["perp" + key] = l;
         Tut.unmark("S" + key);
@@ -4715,6 +4838,17 @@
         "Tippe unten auf „Geodreieck“, um das Geodreieck einzublenden.";
       const GD_HINT_PEN =
         "Zeichne mit dem Stift an der Kante des Geodreiecks – nicht mit dem Linien-Werkzeug.";
+      // Schritte zum Verbinden: Geodreieck oder Lineal
+      const GD_HINT_EDGE =
+        "Zeichne mit dem Stift an der Kante des Geodreiecks oder des Lineals – nicht mit dem Linien-Werkzeug.";
+      // Schritte, die das Geodreieck brauchen (rechter Winkel, Parallele …):
+      // Wurde am Lineal gezeichnet, erklären, warum das hier nicht reicht.
+      function gdHintPen() {
+        return Tut.fresh(Geo.lines()).some(Tut.rulerMade)
+          ? "Hier brauchst du das Geodreieck – das Lineal hat keinen rechten Winkel und keine Hilfslinien. Mach die Linie rückgängig und zeichne am Geodreieck."
+          : GD_HINT_PEN;
+      }
+      const edgeToolVisible = () => gd.visible || ruler.visible;
       // Länge in cm mit Komma, bis zu 2 Nachkommastellen ("3,15")
       function fmtCm2(px) {
         const v = Math.round(Geo.cm(px) * 100) / 100;
@@ -4749,7 +4883,7 @@
       function gdSegmentMade(P, Q, tol = 15) {
         return Geo.lines().some(
           (l) =>
-            Tut.gdMade(l) &&
+            Tut.edgeMade(l) &&
             Geo.distToSegment(P, l) <= tol &&
             Geo.distToSegment(Q, l) <= tol &&
             Math.abs(90 - Geo.angleBetween(l, { x1: P.x, y1: P.y, x2: Q.x, y2: Q.y })) > 80,
@@ -4774,7 +4908,7 @@
           Object.assign(T(), { A, B });
           return Tut.ok(`${A.name}${B.name} = ${fmtCm2(l.len)} cm`);
         }
-        if (foreign) return Tut.fail(GD_HINT_PEN);
+        if (foreign) return Tut.fail(gdHintPen());
         if (!Geo.lines().length)
           return gd.visible
             ? Tut.fail("Setze den Stift an die lange Kante des Geodreiecks und zeichne eine Strecke.")
@@ -4793,7 +4927,7 @@
         for (const [p, q] of [["A", "B"], ["B", "C"], ["C", "A"]])
           if (!gdSegmentMade(t[p], t[q]))
             return Tut.fail(
-              `Die Seite ${t[p].name}${t[q].name} ist nicht mit dem Geodreieck gezeichnet. Lösche sie und zeichne sie mit dem Stift an der Kante neu.`,
+              `Die Seite ${t[p].name}${t[q].name} ist nicht mit dem Geodreieck (oder Lineal) gezeichnet. Lösche sie und zeichne sie mit dem Stift an der Kante neu.`,
             );
         return true;
       }
@@ -4868,7 +5002,7 @@
             `Deine Linie ist noch keine Senkrechte zu ${P.name}${Q.name} durch ${M.name}. Lege den Nullpunkt auf ${M.name}, die Mittellinie auf ${P.name}${Q.name} und zeichne an der langen Kante (mind. 1 cm).`,
           );
         const made = cand.filter(Tut.gdMade);
-        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        if (!made.length) return Tut.fail(gdHintPen());
         if (both) {
           const n = Geo.unit({ x: -(Q.y - P.y), y: Q.x - P.x });
           let pos = 0,
@@ -5006,7 +5140,7 @@
                 const u1 = Geo.unit({ x: e1.x - S.x, y: e1.y - S.y });
                 const u2 = Geo.unit({ x: e2.x - S.x, y: e2.y - S.y });
                 if (Math.abs(u1.x * u2.x + u1.y * u2.y) > 0.996) continue;
-                if (requireGd && !(Tut.gdMade(lines[i]) && Tut.gdMade(lines[j]))) {
+                if (requireGd && !(Tut.edgeMade(lines[i]) && Tut.edgeMade(lines[j]))) {
                   foreign = true;
                   continue;
                 }
@@ -5025,7 +5159,7 @@
                 });
                 return true;
               }
-        if (foreign) return Tut.fail(GD_HINT_PEN);
+        if (foreign) return Tut.fail(GD_HINT_EDGE);
         if (requireGd && !lines.length && !gd.visible) return Tut.fail(GD_HINT_SHOW);
         return Tut.fail("Zeichne zwei Strecken, die im selben Punkt beginnen.");
       }
@@ -5043,7 +5177,7 @@
             `Lege die lange Kante so an, dass sie durch ${S.name} und den markierten Punkt geht, und zeichne mit dem Stift von ${S.name} aus.`,
           );
         const made = cand.filter(Tut.gdMade);
-        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        if (!made.length) return Tut.fail(gdHintPen());
         if (W) {
           const exact = made.filter(
             (l) => distToLine(S, l) <= LINE_EXACT && distToLine(W, l) <= LINE_EXACT,
@@ -5088,7 +5222,7 @@
             return Tut.ok(`Abstand von I zur Seite ${P.name}${Q.name}: ${Geo.fmt(t.inRadius)}`);
           }
         }
-        if (penHint) return Tut.fail(GD_HINT_PEN);
+        if (penHint) return Tut.fail(gdHintPen());
         if (reachHint) return Tut.fail("Zeichne das Lot von I bis ganz an die Dreiecksseite.");
         return Tut.fail(
           "Lege die Mittellinie auf eine Dreiecksseite und schiebe das Geodreieck, bis die lange Kante durch I geht. Zeichne dann von I bis zur Seite.",
@@ -5226,7 +5360,7 @@
             ? Tut.fail("Setze den Stift an die lange Kante und zeichne. Die Anzeige zeigt die Länge.")
             : Tut.fail(GD_HINT_SHOW);
         const made = fresh.filter(Tut.gdMade);
-        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        if (!made.length) return Tut.fail(gdHintPen());
         const ok = made.find((l) => Math.abs(l.len - cmToPx(cm)) <= cmToPx(0.05));
         if (!ok)
           return Tut.fail(
@@ -5307,9 +5441,9 @@
         if (!P || !Q) return false;
         const fresh = Tut.fresh(Geo.lines());
         if (!fresh.length)
-          return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
-        const made = fresh.filter(Tut.gdMade);
-        if (!made.length) return Tut.fail(GD_HINT_PEN);
+          return edgeToolVisible() ? false : Tut.fail(GD_HINT_SHOW);
+        const made = fresh.filter(Tut.edgeMade);
+        if (!made.length) return Tut.fail(GD_HINT_EDGE);
         const ok = made.find(
           (l) =>
             distToLine(P, l) <= LINE_EXACT &&
@@ -5345,11 +5479,11 @@
       function stepLineAndPoint() {
         const lines = Tut.fresh(Geo.lines());
         if (!lines.length)
-          return gd.visible
+          return edgeToolVisible()
             ? Tut.fail("Zeichne mit dem Stift an der langen Kante eine Gerade g, mindestens 6 cm lang.")
             : Tut.fail(GD_HINT_SHOW);
-        const made = lines.filter(Tut.gdMade);
-        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        const made = lines.filter(Tut.edgeMade);
+        if (!made.length) return Tut.fail(GD_HINT_EDGE);
         const g = made.filter((l) => l.len >= cmToPx(5.9)).pop();
         if (!g) return Tut.fail("Die Gerade g ist zu kurz – zeichne sie mindestens 6 cm lang.");
         const pts = Tut.fresh(Geo.points()).filter((p) => distToLine(p, g) > 3);
@@ -5386,7 +5520,7 @@
         const fresh = Tut.fresh(Geo.lines());
         if (!fresh.length) return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
         const made = fresh.filter(Tut.gdMade);
-        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        if (!made.length) return Tut.fail(gdHintPen());
         const F = footOn(P, g);
         const through = made.filter(
           (l) =>
@@ -5481,9 +5615,9 @@
         const t = T();
         if (!t.X) return false;
         const fresh = Tut.fresh(Geo.lines());
-        if (!fresh.length) return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
-        const made = fresh.filter(Tut.gdMade);
-        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        if (!fresh.length) return edgeToolVisible() ? false : Tut.fail(GD_HINT_SHOW);
+        const made = fresh.filter(Tut.edgeMade);
+        if (!made.length) return Tut.fail(GD_HINT_EDGE);
         const F = footOn(t.P, t.g);
         const l = made.find(
           (l) =>
@@ -5587,7 +5721,7 @@
         const fresh = Tut.fresh(Geo.lines());
         if (!fresh.length) return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
         const made = fresh.filter(Tut.gdMade);
-        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        if (!made.length) return Tut.fail(gdHintPen());
         const s = `${P.name}${Q.name}`;
         const isHeight = (l, X, Y, Z) =>
           distToLine(X, l) <= LINE_EXACT &&
@@ -5634,11 +5768,11 @@
       function stepLineG() {
         const lines = Tut.fresh(Geo.lines());
         if (!lines.length)
-          return gd.visible
+          return edgeToolVisible()
             ? Tut.fail("Zeichne mit dem Stift an der langen Kante eine Gerade g, mindestens 6 cm lang.")
             : Tut.fail(GD_HINT_SHOW);
-        const made = lines.filter(Tut.gdMade);
-        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        const made = lines.filter(Tut.edgeMade);
+        if (!made.length) return Tut.fail(GD_HINT_EDGE);
         const g = made.filter((l) => l.len >= cmToPx(5.9)).pop();
         if (!g) return Tut.fail("Die Gerade g ist zu kurz – zeichne sie mindestens 6 cm lang.");
         T().g = { x1: g.x1, y1: g.y1, x2: g.x2, y2: g.y2, p1: g.p1, p2: g.p2 };
@@ -5687,7 +5821,7 @@
         const fresh = Tut.fresh(Geo.lines());
         if (!fresh.length) return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
         const made = fresh.filter(Tut.gdMade);
-        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        if (!made.length) return Tut.fail(gdHintPen());
         const par = made.filter((l) => Geo.angleBetween(l, g) <= 0.5);
         if (!par.length)
           return Tut.fail(
@@ -5761,7 +5895,7 @@
         const fresh = Tut.fresh(Geo.lines());
         if (!fresh.length) return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
         const made = fresh.filter(Tut.gdMade);
-        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        if (!made.length) return Tut.fail(gdHintPen());
         const perp = made.filter(
           (l) => Geo.distToSegment(F, l) <= LINE_EXACT && Math.abs(90 - Geo.angleBetween(l, g)) <= 0.5,
         );
@@ -5812,7 +5946,7 @@
         const fresh = Tut.fresh(Geo.lines());
         if (!fresh.length) return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
         const made = fresh.filter(Tut.gdMade);
-        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        if (!made.length) return Tut.fail(gdHintPen());
         const through = made.filter((l) => distToLine(P, l) <= LINE_EXACT && Geo.distToSegment(P, l) <= 6);
         if (!through.length)
           return Tut.fail("Deine Linie geht nicht durch P. Nullpunkt auf P, Mittellinie auf s – dann an der langen Kante zeichnen.");
@@ -5896,7 +6030,7 @@
         const fresh = Tut.fresh(Geo.lines());
         if (!fresh.length) return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
         const made = fresh.filter(Tut.gdMade);
-        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        if (!made.length) return Tut.fail(gdHintPen());
         let lenWrong = null,
           dirWrong = false;
         for (const l of made.slice().reverse()) {
@@ -5959,7 +6093,7 @@
         const fresh = Tut.fresh(Geo.lines());
         if (!fresh.length) return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
         const made = fresh.filter(Tut.gdMade);
-        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        if (!made.length) return Tut.fail(gdHintPen());
         let shortLen = null;
         for (const l of made.slice().reverse()) {
           const [start, end] =
@@ -5988,7 +6122,7 @@
         const fresh = Tut.fresh(Geo.lines());
         if (!fresh.length) return gd.visible ? false : Tut.fail(GD_HINT_SHOW);
         const made = fresh.filter(Tut.gdMade);
-        if (!made.length) return Tut.fail(GD_HINT_PEN);
+        if (!made.length) return Tut.fail(gdHintPen());
         for (const l of made.slice().reverse()) {
           const [start, end] =
             Geo.dist(l.p1, V) <= Geo.dist(l.p2, V) ? [l.p1, l.p2] : [l.p2, l.p1];
@@ -9919,6 +10053,7 @@
 
         if (isCompassVisible) toggleCompass();
         if (gd.visible) toggleGeodreieck();
+        if (ruler.visible) toggleRuler();
       }
       // Button „Neu“: alles löschen (laufendes Tutorial startet neu)
       function newDrawing() {
@@ -10046,6 +10181,7 @@
         drawHelpers = !!step.helper;
         // gd: false → Geodreieck weglegen (z. B. für Zirkel-Schritte)
         if (step.gd === false && gd.visible) toggleGeodreieck();
+        if (step.gd === false && ruler.visible) toggleRuler();
         if (step.autoTool) {
           // Zirkel weglegen, wenn jetzt mit Lineal/Punkt gearbeitet wird
           if (isCompassVisible) toggleCompass();
@@ -10430,6 +10566,193 @@
         hideBubble();
       }
 
+      // =====================================================================
+      // LINEAL – für Punkte, die weiter auseinander liegen als das Geodreieck
+      // lang ist (16 cm). Länge 5 … 60 cm verstellbar (oranger Griff rechts).
+      // Bedienung wie beim Geodreieck: verschieben (Körper / Griff in der
+      // Mitte), drehen (Griff unter dem rechten Ende, um die 0 der Skala),
+      // mit dem Stift an der Skalen-Kante zeichnen. Die Kante rastet genau
+      // durch zwei Punkte ein (grüne Schnittpunkte haben Vorrang).
+      // Lokale Koordinaten: Kante auf y = 0 von x = 0 bis x = len, Körper y > 0.
+      // Linien vom Lineal zählen nur beim Verbinden (Tut.edgeMade), nicht
+      // für rechte Winkel oder Parallelen.
+      // =====================================================================
+      const RULER_W = 2.8 * GD_CM,
+        RULER_PAD = 0.5 * GD_CM,
+        RULER_MIN_CM = 5,
+        RULER_MAX_CM = 60;
+      const ruler = { visible: false, x: 0, y: 0, rot: 0, len: 30 * GD_CM };
+      const rulerGroup = document.getElementById("ruler-group");
+      function rulerRender() {
+        rulerGroup.setAttribute("transform", `translate(${ruler.x}, ${ruler.y}) rotate(${ruler.rot})`);
+      }
+      // Lage der Griffe (lokal)
+      function rulerHandles() {
+        const L = ruler.len;
+        return {
+          move: { x: L / 2, y: RULER_W * 0.64 },
+          rotate: { x: Math.max(L - 1.5 * GD_CM, L / 2 + 2.5 * GD_CM), y: RULER_W + 1.25 * GD_CM },
+          len: { x: L + RULER_PAD + 0.85 * GD_CM, y: RULER_W / 2 },
+        };
+      }
+      function rulerBuild() {
+        const L = ruler.len,
+          W = RULER_W,
+          P = RULER_PAD,
+          mm = GD_CM / 10;
+        const n = Math.round(L / mm);
+        let ticks = "";
+        for (let i = 0; i <= n; i++) {
+          const h = i % 10 === 0 ? 0.42 * GD_CM : i % 5 === 0 ? 0.29 * GD_CM : 0.17 * GD_CM;
+          ticks += `M${(i * mm).toFixed(2)} 0v${h.toFixed(2)}`;
+        }
+        let nums = "";
+        for (let c = 0; c <= Math.round(L / GD_CM); c++)
+          nums += `<text x="${(c * GD_CM).toFixed(2)}" y="${(0.78 * GD_CM).toFixed(2)}">${c}</text>`;
+        const h = rulerHandles();
+        const r = h.rotate,
+          m = h.move,
+          g = h.len;
+        rulerGroup.innerHTML = `
+          <rect class="ruler-body" data-ruler="body" x="${-P}" y="0" width="${L + 2 * P}" height="${W}" rx="5" />
+          <path class="ruler-ticks" d="${ticks}" />
+          <g class="ruler-nums">${nums}</g>
+          <text class="ruler-unit" x="${(0.35 * GD_CM).toFixed(2)}" y="${(W - 0.3 * GD_CM).toFixed(2)}">cm</text>
+          <line class="gd-stem" x1="${r.x}" y1="${W}" x2="${r.x}" y2="${r.y - 14}" />
+          <circle class="gd-handle" cx="${r.x}" cy="${r.y}" r="14" />
+          <use href="#icon-rotate" x="${r.x}" y="${r.y}" fill="white" pointer-events="none" />
+          <circle class="hit-area" cx="${r.x}" cy="${r.y}" r="28" data-ruler="rotate" />
+          <circle class="gd-handle" cx="${m.x}" cy="${m.y}" r="13" />
+          <use href="#icon-move" x="${m.x}" y="${m.y}" fill="white" pointer-events="none" />
+          <circle class="hit-area" cx="${m.x}" cy="${m.y}" r="24" data-ruler="move" />
+          <line class="gd-stem" x1="${L + P}" y1="${g.y}" x2="${g.x - 13}" y2="${g.y}" />
+          <circle class="ruler-len-handle" cx="${g.x}" cy="${g.y}" r="13" />
+          <path d="M${g.x - 7} ${g.y}h14M${g.x - 7} ${g.y}l4 -4M${g.x - 7} ${g.y}l4 4M${g.x + 7} ${g.y}l-4 -4M${g.x + 7} ${g.y}l-4 4"
+            fill="none" stroke="white" stroke-width="2.2" stroke-linecap="round" pointer-events="none" />
+          <circle class="hit-area" cx="${g.x}" cy="${g.y}" r="26" data-ruler="len" />`;
+      }
+      // Lineal unter die Mitte der freien Zeichenfläche legen, Länge passend
+      function rulerPlaceInView() {
+        const ctm = canvas.getScreenCTM();
+        if (!ctm) return;
+        const cr = container.getBoundingClientRect();
+        const pt = canvas.createSVGPoint();
+        const toWorld = (x, y) => {
+          pt.x = x;
+          pt.y = y;
+          return pt.matrixTransform(ctm.inverse());
+        };
+        const a = toWorld(cr.left, cr.top),
+          b = toWorld(cr.right, cr.bottom);
+        const w = Math.abs(b.x - a.x),
+          h = Math.abs(b.y - a.y);
+        // Platz lassen für Rand und Längengriff (≈ 2 cm)
+        const cm = Math.max(RULER_MIN_CM, Math.min(30, Math.floor((w * 0.85) / GD_CM) - 2));
+        ruler.len = cm * GD_CM;
+        ruler.rot = 0;
+        // Lineal samt Längengriff mittig
+        const left = -RULER_PAD,
+          right = rulerHandles().len.x + 14;
+        ruler.x = (a.x + b.x) / 2 - (left + right) / 2;
+        ruler.y = (a.y + b.y) / 2 + h * 0.18;
+      }
+      function toggleRuler() {
+        ruler.visible = !ruler.visible;
+        rulerGroup.classList.toggle("visible", ruler.visible);
+        for (const id of ["btn-ruler", "more-item-ruler"]) {
+          const b = document.getElementById(id);
+          if (b) b.classList.toggle("compass-active", ruler.visible);
+        }
+        if (ruler.visible) {
+          rulerPlaceInView();
+          rulerBuild();
+          rulerRender();
+        }
+        hideBubble();
+      }
+      // Die Skalen-Kante als Zeichenkante für den Stift
+      function rulerEdge() {
+        const o = { x: ruler.x, y: ruler.y },
+          e = toolToWorld(ruler, 1, 0);
+        return { o, u: { x: e.x - o.x, y: e.y - o.y }, tmin: 0, tmax: ruler.len, kind: "ruler" };
+      }
+      // Drehen um die 0: Kante genau durch einen Punkt, wenn sie fast darüber liegt
+      function rulerSnapRotation(rot) {
+        const Z = { x: ruler.x, y: ruler.y };
+        let best = null;
+        for (const q of snapHash.allPoints) {
+          if (q.type !== "point" && q.type !== "endpoint" && q.type !== "intersection") continue;
+          const d = Geo.dist(q, Z);
+          if (d < 10 || d > ruler.len + RULER_PAD) continue;
+          const ang = (Math.atan2(q.y - Z.y, q.x - Z.x) * 180) / Math.PI;
+          const diff = ((((ang - rot) % 360) + 540) % 360) - 180;
+          const lim = q.type === "intersection" ? 3 : 2;
+          if (Math.abs(diff) < lim && (!best || Math.abs(diff) < Math.abs(best.diff))) best = { diff, q };
+        }
+        return best ? { rot: rot + best.diff, q: best.q } : { rot, q: null };
+      }
+      // Ziehen am Lineal (aus onMove). Liefert true, wenn behandelt.
+      function rulerDrag(e, pos, clientPos) {
+        if (
+          interact.mode === "ruler-body" &&
+          Math.hypot(clientPos.x - interact.startClientX, clientPos.y - interact.startClientY) >=
+            TAP_THRESHOLD
+        )
+          interact.mode = "ruler-move";
+        if (interact.mode === "ruler-body") return true;
+        const st = interact.startState;
+        if (interact.mode === "ruler-move") {
+          ruler.rot = st.rot;
+          let z = { x: st.x + (pos.x - interact.startX), y: st.y + (pos.y - interact.startY) };
+          // 0 der Skala auf einen nahen Punkt
+          const s = checkSnapWithIntersections(z.x, z.y);
+          if (s) z = { x: s.x, y: s.y };
+          const two = edgeSnapTwoPoints(ruler.rot, z, interact.rulerPair, 0, ruler.len);
+          interact.rulerPair = two ? { P: two.P, Q: two.Q } : null;
+          ruler.x = two ? two.x : z.x;
+          ruler.y = two ? two.y : z.y;
+          if (two) ruler.rot = two.rot;
+          rulerRender();
+          if (two) showBubbleText(e, `Kante durch 2 Punkte ✓ · Abstand ${gdFmtCm(Geo.dist(two.P, two.Q))} cm`);
+          else hideBubble();
+          return true;
+        }
+        if (interact.mode === "ruler-rotate") {
+          const a = Math.atan2(pos.y - ruler.y, pos.x - ruler.x);
+          const r = rulerSnapRotation(st.rot + ((a - interact.rulerStartAng) * 180) / Math.PI);
+          ruler.rot = r.rot;
+          rulerRender();
+          const onPoint = !!checkSnapWithIntersections(ruler.x, ruler.y);
+          if (r.q) showBubbleText(e, onPoint ? "Kante durch 2 Punkte ✓" : "Kante durch den Punkt ✓");
+          else hideBubble();
+          return true;
+        }
+        if (interact.mode === "ruler-len") {
+          const lx = toolToLocal(st, pos).x;
+          const cm = Math.round((st.len + (lx - interact.rulerGrabX)) / GD_CM);
+          const len = Math.max(RULER_MIN_CM, Math.min(RULER_MAX_CM, cm)) * GD_CM;
+          if (Math.abs(len - ruler.len) > 1e-6) {
+            ruler.len = len;
+            rulerBuild();
+          }
+          showBubbleText(e, `Lineal ${Math.round(ruler.len / GD_CM)} cm`);
+          return true;
+        }
+        return false;
+      }
+      // Punkt-Werkzeug an der Skalen-Kante: auf Millimeter-Striche
+      function rulerSnapPoint(pos) {
+        if (!ruler.visible) return null;
+        const s = checkSnapWithIntersections(pos.x, pos.y);
+        if (s && Geo.dist(s, pos) <= GD_CM * (isTouch ? 0.3 : 0.2)) return null;
+        const tol = gdTol(),
+          l = toolToLocal(ruler, pos);
+        if (Math.abs(l.y) > tol || l.x < -tol || l.x > ruler.len + tol) return null;
+        const t = Math.max(0, Math.min(ruler.len, (Math.round((l.x / GD_CM) * 10) / 10) * GD_CM));
+        const p = toolToWorld(ruler, t, 0);
+        return { x: p.x, y: p.y, label: gdFmtCm(t) + " cm" };
+      }
+
       // ---- Parallelen: Hilfslinien des Geodreiecks ----
       // Die Grafik hat Hilfslinien parallel zur langen Kante alle 0,5 cm bis 4 cm.
       // Liegt eine gezeichnete Linie unter dem Geodreieck (im Körper), kann das
@@ -10629,31 +10952,53 @@
       // zwischen mehreren Paaren). Paare aus zwei grün markierten
       // Tutorial-Schnittpunkten haben Vorrang vor anderen Punkten.
       function gdSnapTwoPoints(z, prefer = null) {
+        return edgeSnapTwoPoints(gd.rot, z, prefer, GD_LEFT, GD_RIGHT);
+      }
+      const EDGE_END_MARGIN = 10; // App-Einheiten (≈ 2,6 mm)
+      // Lokale Koordinaten eines Werkzeugs st = {x, y, rot} (Kante auf y = 0)
+      function toolToLocal(st, p) {
+        const a = (st.rot * Math.PI) / 180,
+          c = Math.cos(a),
+          s = Math.sin(a);
+        const dx = p.x - st.x,
+          dy = p.y - st.y;
+        return { x: dx * c + dy * s, y: -dx * s + dy * c };
+      }
+      function toolToWorld(st, lx, ly) {
+        const a = (st.rot * Math.PI) / 180,
+          c = Math.cos(a),
+          s = Math.sin(a);
+        return { x: st.x + lx * c - ly * s, y: st.y + lx * s + ly * c };
+      }
+      // Drehung (Grad), damit eine Kante mit Drehung rot parallel zu PQ liegt
+      // (kleinste der zwei Möglichkeiten)
+      function edgeTurn(rot, P, Q) {
+        const ang = (Math.atan2(Q.y - P.y, Q.x - P.x) * 180) / Math.PI;
+        let d = ((((ang - rot) % 360) + 540) % 360) - 180;
+        if (Math.abs(d) > 90) d -= Math.sign(d) * 180;
+        return d;
+      }
+      // Gemeinsam für Geodreieck und Lineal: Kante (Drehung rot, Nullpunkt z,
+      // nutzbar von xmin bis xmax) genau durch zwei nahe Punkte legen.
+      function edgeSnapTwoPoints(rot, z, prefer, xmin, xmax) {
         const tol = gdTol();
-        const old = { x: gd.x, y: gd.y };
-        gd.x = z.x;
-        gd.y = z.y;
+        const st = { x: z.x, y: z.y, rot };
         const cand = [];
         const keep = [];
+        // Beide Punkte müssen wirklich an der Kante liegen (höchstens ~3 mm
+        // über das Ende hinaus) – sonst reicht die gezeichnete Linie nicht hin.
+        const m = EDGE_END_MARGIN;
         for (const q of snapHash.allPoints) {
           if (q.type !== "point" && q.type !== "endpoint" && q.type !== "intersection") continue;
-          const l = gdToLocal(q);
-          const inX = l.x >= GD_LEFT - tol && l.x <= GD_RIGHT + tol;
+          const l = toolToLocal(st, q);
+          const inX = l.x >= xmin - m && l.x <= xmax + m;
           // grün markierte Schnittpunkte ziehen schon aus doppeltem Abstand an
           const lim = q.type === "intersection" ? tol * 2 : tol;
           if (Math.abs(l.y) <= lim && inX) cand.push({ q, l });
           if (prefer && (q === prefer.P || q === prefer.Q) && Math.abs(l.y) <= tol * 1.6 && inX)
             keep.push(q);
         }
-        gd.x = old.x;
-        gd.y = old.y;
-        // Drehung, damit die Kante parallel zu PQ liegt (kleinste der zwei Möglichkeiten)
-        const turn = (P, Q) => {
-          const ang = (Math.atan2(Q.y - P.y, Q.x - P.x) * 180) / Math.PI;
-          let d = ((((ang - gd.rot) % 360) + 540) % 360) - 180;
-          if (Math.abs(d) > 90) d -= Math.sign(d) * 180;
-          return d;
-        };
+        const turn = (P, Q) => edgeTurn(rot, P, Q);
         let best = null,
           bestErr = Infinity,
           bestMarked = false;
@@ -10688,7 +11033,39 @@
         // Nullpunkt nah an einem der Punkte → genau darauf
         if (Geo.dist(zero, P) < tol) zero = { x: P.x, y: P.y };
         else if (Geo.dist(zero, Q) < tol) zero = { x: Q.x, y: Q.y };
-        return { x: zero.x, y: zero.y, rot: gd.rot + diff, P, Q };
+        return { x: zero.x, y: zero.y, rot: rot + diff, P, Q };
+      }
+      // Liegt die lange Kante über zwei Punkten, die weiter auseinander liegen,
+      // als das Geodreieck lang ist? → Hinweis auf das Lineal (Text oder null).
+      // Nur für Punkte/Schnittpunkte, die noch nicht verbunden sind.
+      function gdTooShortText() {
+        const tol = gdTol();
+        const cand = [];
+        for (const q of snapHash.allPoints) {
+          if (q.type !== "point" && q.type !== "intersection") continue;
+          const l = gdToLocal(q);
+          const lim = q.type === "intersection" ? tol * 2 : tol;
+          if (Math.abs(l.y) <= lim) cand.push({ q, l });
+        }
+        const span = GD_RIGHT - GD_LEFT;
+        let best = 0;
+        for (let i = 0; i < cand.length; i++)
+          for (let j = i + 1; j < cand.length; j++) {
+            const a = cand[i],
+              b = cand[j];
+            const d = Geo.dist(a.q, b.q);
+            if (d <= span + 2 * EDGE_END_MARGIN) continue;
+            if (Math.abs(edgeTurn(gd.rot, a.q, b.q)) > 8) continue;
+            // Das Geodreieck liegt zwischen den beiden Punkten (bzw. reicht an einen heran)
+            if (Math.max(a.l.x, b.l.x) < GD_LEFT || Math.min(a.l.x, b.l.x) > GD_RIGHT) continue;
+            const joined = Geo.lines().some(
+              (ln) => Geo.distToSegment(a.q, ln) <= 3 && Geo.distToSegment(b.q, ln) <= 3,
+            );
+            if (joined) continue;
+            if (!best || d < best) best = d;
+          }
+        if (!best) return null;
+        return `Die Punkte liegen ${gdFmtCm(best)} cm auseinander – das Geodreieck ist nur 16 cm lang. Nimm das Lineal.`;
       }
       // Drehung einrasten: an Linien durch den Nullpunkt auf ganze Grad
       // (0° und 90° magnetisch), sonst absolut auf ganze Grad
@@ -10766,7 +11143,7 @@
           if (Geo.dist(s, gdEdgePt(ed, ts)) < 1.5) return Math.min(ed.tmax, Math.max(ed.tmin, ts));
         }
         let t = gdEdgeT(ed, p);
-        if (ed.kind === "hyp") t = (Math.round((t / GD_CM) * 10) / 10) * GD_CM;
+        if (ed.kind === "hyp" || ed.kind === "ruler") t = (Math.round((t / GD_CM) * 10) / 10) * GD_CM;
         return Math.min(ed.tmax, Math.max(ed.tmin, t));
       }
       // Linie entlang der Kante → {a, b, label}
@@ -10777,7 +11154,7 @@
           b = gdEdgePt(ed, t2);
         const len = Math.abs(t2 - g.t1);
         let label = gdFmtCm(len) + " cm";
-        if (ed.kind === "hyp")
+        if (ed.kind === "hyp" || ed.kind === "ruler")
           label += `  (${gdFmtCm(Math.abs(g.t1))} → ${gdFmtCm(Math.abs(t2))})`;
         return { a, b, label };
       }
@@ -10917,10 +11294,11 @@
       }
       // Kante unter dem Finger → Startdaten für das Zeichnen oder null
       function gdPenStart(pos) {
-        if (!gd.visible) return null;
+        if (!gd.visible && !ruler.visible) return null;
         let edge = null,
           bd = penTol();
-        for (const ed of gdEdges()) {
+        const edges = (gd.visible ? gdEdges() : []).concat(ruler.visible ? [rulerEdge()] : []);
+        for (const ed of edges) {
           const d = gdEdgeDist(ed, pos);
           if (d < bd) {
             bd = d;
@@ -11364,7 +11742,8 @@
       }
 
       function toggleMoreDropdown() {
-        if (helpersLocked()) return lockedToolHint();
+        // (Im Tutorial ohne Hilfswerkzeuge bleibt „Mehr“ offen, weil dort das
+        // Lineal liegt – Winkel/Messen sind ausgegraut und melden sich selbst.)
         const dropdown = document.getElementById("more-dropdown"),
           btn = document.getElementById("btn-more");
         moreDropdownOpen = !moreDropdownOpen;
@@ -11849,13 +12228,13 @@
       }
       function lockedToolHint() {
         flashHint(
-          "In diesem Tutorial gibt es keine Hilfswerkzeuge: Linien zeichnest du mit dem Stift (S) am Geodreieck.",
+          "In diesem Tutorial gibt es keine Hilfswerkzeuge: Linien zeichnest du mit dem Stift (S) am Geodreieck oder Lineal.",
         );
       }
       // Gesperrte Knöpfe ausgrauen
       function updateToolLocks() {
         const on = helpersLocked();
-        for (const id of ["btn-line", "btn-angle", "btn-measure", "btn-more"]) {
+        for (const id of ["btn-line", "btn-angle", "btn-measure"]) {
           const b = document.getElementById(id);
           if (b) b.classList.toggle("tool-locked", on);
         }
@@ -11908,8 +12287,8 @@
         if (activeTool === "select") container.classList.add("cursor-grab");
         if (activeTool === "pen") {
           container.classList.add("cursor-pen");
-          // Der Stift braucht das Geodreieck
-          if (!gd.visible) toggleGeodreieck();
+          // Der Stift braucht das Geodreieck (oder das Lineal)
+          if (!gd.visible && !ruler.visible) toggleGeodreieck();
         }
         closeMeasureDropdown();
         closeLineDropdown();
@@ -11975,6 +12354,27 @@
         // Mit dem Linien-Werkzeug wird auf dem Geodreieck gezeichnet,
         // sonst wird es am Körper verschoben (ein Tipp geht durch).
         if (e.pointerType === "pen") penSeen = true;
+        // ---- Lineal: Drehgriff, Verschiebegriff, Längengriff, Körper ----
+        if (ruler.visible && e.target.closest && e.target.closest("#ruler-group")) {
+          const act = e.target.getAttribute("data-ruler");
+          const lineTool = activeTool === "line" || activeTool === "line-segment";
+          const penDraws =
+            activeTool === "pen" && !penIgnoresTouch(e) && !!gdPenStart(pos);
+          if (
+            act === "rotate" ||
+            act === "move" ||
+            act === "len" ||
+            (act === "body" && !lineTool && !penDraws)
+          ) {
+            interact.startState = { ...ruler };
+            interact.rulerPair = null;
+            interact.rulerStartAng = Math.atan2(pos.y - ruler.y, pos.x - ruler.x);
+            interact.rulerGrabX = toolToLocal(ruler, pos).x;
+            container.setPointerCapture(e.pointerId);
+            interact.mode = "ruler-" + act;
+            return;
+          }
+        }
         if (gd.visible && e.target.closest && e.target.closest("#gd-group")) {
           const act = e.target.getAttribute("data-gd");
           const lineTool = activeTool === "line" || activeTool === "line-segment";
@@ -11995,9 +12395,13 @@
           const g = gdPenStart(pos);
           if (!g) {
             flashHint(
-              gd.visible
-                ? "Setze den Stift an einer Kante des Geodreiecks an."
-                : "Blende zuerst das Geodreieck ein (Button „Geodreieck“ oder Taste D).",
+              gd.visible && ruler.visible
+                ? "Setze den Stift an einer Kante des Geodreiecks oder an der Skala des Lineals an."
+                : ruler.visible
+                  ? "Setze den Stift an der Skalen-Kante des Lineals an."
+                  : gd.visible
+                    ? "Setze den Stift an einer Kante des Geodreiecks an."
+                    : "Blende zuerst das Geodreieck ein (Button „Geodreieck“ oder Taste D).",
             );
             interact.active = false;
             return;
@@ -12065,6 +12469,11 @@
           updateView();
           return;
         }
+        // ---- Lineal verschieben / drehen / Länge ----
+        if (interact.mode && interact.mode.startsWith("ruler-")) {
+          rulerDrag(e, pos, clientPos);
+          return;
+        }
         // ---- Geodreieck verschieben / drehen ----
         if (
           interact.mode === "gd-body" &&
@@ -12093,7 +12502,9 @@
           if (two) gd.rot = two.rot;
           gdRender();
           markGdAction();
-          const txt = gdStatusText();
+          // Kante über zwei unverbundenen, zu weit entfernten Punkten → Hinweis
+          // auf das Lineal (wichtiger als eine Winkel-Ablesung)
+          const txt = (two ? null : gdTooShortText()) || gdStatusText();
           if (txt) showBubbleText(e, txt);
           else hideBubble();
           return;
@@ -12287,6 +12698,15 @@
           finishInteraction();
           return;
         }
+        // ---- Lineal ----
+        if (
+          interact.mode === "ruler-move" ||
+          interact.mode === "ruler-rotate" ||
+          interact.mode === "ruler-len"
+        ) {
+          finishInteraction();
+          return;
+        }
         // ---- Stift: Linie übernehmen (mindestens 1 mm lang) ----
         if (interact.mode === "pen") {
           const el = interact.tempEl;
@@ -12297,13 +12717,19 @@
               x2 = +el.getAttribute("x2"),
               y2 = +el.getAttribute("y2");
             if (Math.hypot(x2 - x1, y2 - y1) >= GD_CM / 10 - 1e-6)
-              addGeoLine(x1, y1, x2, y2, "gd-pen");
+              addGeoLine(
+                x1,
+                y1,
+                x2,
+                y2,
+                interact.gdLine && interact.gdLine.edge.kind === "ruler" ? "ruler-pen" : "gd-pen",
+              );
           }
           finishInteraction();
           return;
         }
         // Nur angetippt (Körper): wie ein normaler Tipp behandeln
-        if (interact.mode === "gd-body") interact.mode = null;
+        if (interact.mode === "gd-body" || interact.mode === "ruler-body") interact.mode = null;
 
         // ---- Doppeltipp auf einen Punkt → umbenennen ----
         if (isTap) {
@@ -12323,7 +12749,7 @@
         }
         if (isTap && activeTool === "point") {
           // Am Geodreieck: auf Skalenstriche (mm bzw. ganze Grad)
-          const gp = gdSnapPoint(pos);
+          const gp = gdSnapPoint(pos) || rulerSnapPoint(pos);
           if (gp) {
             createPoint(gp.x, gp.y, true);
             flashBubble(e, gp.label);
@@ -12990,7 +13416,7 @@
         const svgClone = canvas.cloneNode(true);
         svgClone
           .querySelectorAll(
-            "#compass-group, #gd-group, .snap-highlight, .intersection-snap, #preview-layer > *, .tutorial-snap-marker",
+            "#compass-group, #gd-group, #ruler-group, .snap-highlight, .intersection-snap, #preview-layer > *, .tutorial-snap-marker",
           )
           .forEach((el) => el.remove());
         svgClone
@@ -13345,6 +13771,9 @@
             break;
           case "d":
             toggleGeodreieck();
+            break;
+          case "r":
+            toggleRuler();
             break;
           case "s":
             setTool("pen");
