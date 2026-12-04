@@ -1195,26 +1195,59 @@
         height: 100%;
         display: block;
       }
+      /* Zirkelbögen: immer Bleistift (wie die Mine im echten Zirkel) */
       .compass-trace {
         fill: none;
-        stroke: #333;
+        stroke: url(#ink-pencil) #3a3a3a;
         stroke-width: 1.5;
         stroke-linecap: round;
         stroke-linejoin: round;
         pointer-events: none;
       }
       .geo-line {
-        stroke: #212121;
+        stroke: url(#ink-pencil) #3a3a3a;
         stroke-width: 2.5;
         stroke-linecap: round;
         pointer-events: stroke;
         cursor: pointer;
+      }
+      /* Farbstifte: Strich mit leichter Buntstift-Körnung (Muster #ink-…,
+         erzeugt von buildInkPatterns()); Farbe steht in data-ink */
+      .geo-line[data-ink="red"],
+      #preview-layer .geo-line[data-ink="red"] {
+        stroke: url(#ink-red) #d62828;
+      }
+      .geo-line[data-ink="blue"],
+      #preview-layer .geo-line[data-ink="blue"] {
+        stroke: url(#ink-blue) #1f5fd6;
+      }
+      .geo-line[data-ink="green"],
+      #preview-layer .geo-line[data-ink="green"] {
+        stroke: url(#ink-green) #16883f;
+      }
+      .geo-line[data-ink="orange"],
+      #preview-layer .geo-line[data-ink="orange"] {
+        stroke: url(#ink-orange) #ea6f12;
+      }
+      .geo-line[data-ink="purple"],
+      #preview-layer .geo-line[data-ink="purple"] {
+        stroke: url(#ink-purple) #7c2fd0;
+      }
+      .geo-line[data-ink="brown"],
+      #preview-layer .geo-line[data-ink="brown"] {
+        stroke: url(#ink-brown) #8a5a2e;
+      }
+      #preview-layer .geo-line[data-ink="pencil"] {
+        stroke: url(#ink-pencil) #3a3a3a;
       }
       /* Hilfslinien und -bögen (Tutorial-Schritte mit helper: true):
          hellgrau und dünn wie mit dem Bleistift */
       .geo-line.helper {
         stroke: #a3a3a3;
         stroke-width: 1.6;
+      }
+      .geo-line.helper[data-ink] {
+        stroke: #a3a3a3;
       }
       .compass-trace.helper {
         stroke: #ababab;
@@ -2063,6 +2096,263 @@
         background: rgba(239, 68, 68, 0.18);
       }
 
+      /* ===== STIFT-LEISTE: Bleistift / Farbstift + Farben ===== */
+      :root {
+        --ink-pencil: #3a3a3a;
+        --ink-red: #d62828;
+        --ink-blue: #1f5fd6;
+        --ink-green: #16883f;
+        --ink-orange: #ea6f12;
+        --ink-purple: #7c2fd0;
+        --ink-brown: #8a5a2e;
+      }
+      .ink-ui {
+        position: fixed;
+        bottom: var(--above-dock);
+        left: 50%;
+        z-index: 896;
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        padding: 6px;
+        transform: translateX(-50%) translateY(22px) scale(0.96);
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+        transition:
+          transform 0.34s cubic-bezier(0.34, 1.4, 0.64, 1),
+          opacity 0.18s ease,
+          visibility 0s linear 0.34s,
+          bottom 0.25s ease;
+      }
+      body[data-tool="pen"] .ink-ui {
+        transform: translateX(-50%);
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+        transition:
+          transform 0.42s cubic-bezier(0.34, 1.4, 0.64, 1),
+          opacity 0.2s ease,
+          visibility 0s,
+          bottom 0.25s ease;
+      }
+      body.compass-mode .ink-ui {
+        bottom: calc(var(--above-dock) + 58px);
+      }
+      /* Umschalter mit gleitender Markierung */
+      .ink-seg {
+        position: relative;
+        display: flex;
+        flex: none;
+        padding: 3px;
+        border-radius: 999px;
+        background: rgba(15, 23, 42, 0.06);
+      }
+      .ink-seg-thumb {
+        position: absolute;
+        top: 3px;
+        bottom: 3px;
+        left: 3px;
+        width: calc(50% - 3px);
+        border-radius: 999px;
+        background: #fff;
+        box-shadow:
+          0 2px 6px rgba(15, 23, 42, 0.14),
+          0 0 0 1px rgba(15, 23, 42, 0.04);
+        transition: transform 0.38s cubic-bezier(0.34, 1.35, 0.64, 1);
+      }
+      .ink-ui[data-mode="color"] .ink-seg-thumb {
+        transform: translateX(100%);
+      }
+      .ink-seg button {
+        position: relative;
+        z-index: 1;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 6px;
+        height: 36px;
+        min-width: 44px;
+        padding: 0 12px;
+        border: 0;
+        border-radius: 999px;
+        background: transparent;
+        font-family: inherit;
+        font-size: 13px;
+        font-weight: 600;
+        color: var(--text-muted);
+        cursor: pointer;
+        transition: color 0.2s ease;
+      }
+      .ink-seg button[aria-checked="true"] {
+        color: var(--text-main);
+      }
+      .ink-seg svg {
+        width: 18px;
+        height: 18px;
+        flex: none;
+      }
+      /* Farbfelder: klappen bei „Bleistift“ weich zu */
+      .ink-swatches {
+        display: flex;
+        align-items: center;
+        gap: 4px;
+        max-width: 280px;
+        padding: 0 2px;
+        overflow: hidden;
+        transition:
+          max-width 0.4s cubic-bezier(0.22, 1, 0.36, 1),
+          opacity 0.25s ease,
+          padding 0.4s ease;
+      }
+      .ink-ui[data-mode="pencil"] .ink-swatches {
+        max-width: 0;
+        opacity: 0;
+        padding: 0;
+      }
+      .ink-swatch {
+        position: relative;
+        flex: none;
+        width: 38px;
+        height: 38px;
+        padding: 0;
+        border: 0;
+        border-radius: 50%;
+        background: transparent;
+        cursor: pointer;
+      }
+      .ink-swatch::before {
+        content: "";
+        position: absolute;
+        inset: 7px;
+        border-radius: 50%;
+        background: var(--c);
+        box-shadow:
+          inset 0 -2px 0 rgba(0, 0, 0, 0.14),
+          inset 0 2px 1px rgba(255, 255, 255, 0.28);
+        transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .ink-swatch::after {
+        content: "";
+        position: absolute;
+        inset: 2px;
+        border-radius: 50%;
+        border: 2.5px solid var(--c);
+        opacity: 0;
+        transform: scale(0.7);
+        transition:
+          opacity 0.2s ease,
+          transform 0.32s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      .ink-swatch[aria-checked="true"]::after {
+        opacity: 1;
+        transform: scale(1);
+      }
+      .ink-swatch[aria-checked="true"]::before {
+        transform: scale(0.82);
+      }
+      @media (hover: hover) {
+        .ink-swatch:hover::before {
+          transform: scale(1.08);
+        }
+        .ink-swatch[aria-checked="true"]:hover::before {
+          transform: scale(0.86);
+        }
+      }
+      .ink-swatch.pop::before {
+        animation: inkPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      @keyframes inkPop {
+        40% {
+          transform: scale(1.18);
+        }
+      }
+      /* Farbpunkt am Stift-Knopf */
+      #btn-pen .pen-dot {
+        position: absolute;
+        top: 7px;
+        right: 9px;
+        width: 9px;
+        height: 9px;
+        border-radius: 50%;
+        background: var(--pen-dot, var(--ink-pencil));
+        box-shadow: 0 0 0 2px rgba(255, 255, 255, 0.95);
+        transition:
+          background 0.25s ease,
+          transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      #btn-pen.dot-pop .pen-dot {
+        animation: inkPop 0.42s cubic-bezier(0.34, 1.56, 0.64, 1);
+      }
+      @media (max-width: 639px) {
+        .ink-seg button span {
+          display: none;
+        }
+        .ink-seg button {
+          padding: 0 10px;
+        }
+        .ink-swatch {
+          width: 34px;
+          height: 34px;
+        }
+        .ink-swatch::before {
+          inset: 6px;
+        }
+        .ink-ui {
+          gap: 3px;
+          padding: 5px;
+          max-width: calc(100vw - 16px);
+        }
+        #btn-pen .pen-dot {
+          top: 6px;
+          right: 6px;
+          width: 8px;
+          height: 8px;
+        }
+      }
+      /* Umfärben in der Auswahl-Leiste (nur Linien) */
+      .sel-swatches {
+        display: none;
+        align-items: center;
+        gap: 1px;
+        padding-right: 4px;
+        margin-right: 2px;
+        border-right: 1px solid rgba(15, 23, 42, 0.08);
+      }
+      .selection-ui.is-line .sel-swatches {
+        display: flex;
+      }
+      .sel-swatches .ink-swatch {
+        width: 32px;
+        height: 32px;
+      }
+      .sel-swatches .ink-swatch::before {
+        inset: 6px;
+      }
+      .sel-swatches .ink-swatch::after {
+        inset: 1px;
+        border-width: 2px;
+      }
+      @media (max-width: 639px) {
+        .selection-ui.is-line .sel-action-btn span {
+          display: none;
+        }
+        .sel-swatches .ink-swatch {
+          width: 30px;
+          height: 30px;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        .ink-ui,
+        .ink-seg-thumb,
+        .ink-swatches,
+        .ink-swatch::before,
+        .ink-swatch::after {
+          transition-duration: 0.01s;
+          animation: none;
+        }
+      }
+
       /* ===== ZOOM-LEISTE & MOBILER ZOOM-CHIP ===== */
       .zoom-bar {
         position: fixed;
@@ -2865,6 +3155,7 @@
             />
           </svg>
           <span>Stift</span>
+          <i class="pen-dot" aria-hidden="true"></i>
         </button>
       </div>
       <div class="separator"></div>
@@ -3637,6 +3928,7 @@
 
     <!-- KONTEXT-PILLE FÜR AUSGEWÄHLTES OBJEKT -->
     <div id="selection-ui" class="selection-ui glass-chip">
+      <div class="sel-swatches" id="sel-swatches" role="radiogroup" aria-label="Farbe der Linie"></div>
       <button
         class="sel-action-btn"
         id="btn-rename"
@@ -3663,6 +3955,30 @@
         </svg>
         <span>Löschen</span>
       </button>
+    </div>
+
+    <!-- STIFT-LEISTE (nur beim Stift): Bleistift / Farbstift + Farben -->
+    <div id="ink-ui" class="ink-ui glass-chip" data-mode="pencil">
+      <div class="ink-seg" role="radiogroup" aria-label="Stiftart">
+        <i class="ink-seg-thumb" aria-hidden="true"></i>
+        <button type="button" role="radio" aria-checked="true" data-mode="pencil" onclick="setInkMode('pencil')" title="Bleistift (grau, wie im Heft)">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 20l1.3-4.4L16.2 4.7a1.9 1.9 0 0 1 2.7 0l.4.4a1.9 1.9 0 0 1 0 2.7L8.4 18.7 4 20z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+            <path d="M4 20l1.3-4.4 3.1 3.1z" fill="currentColor" />
+            <path d="M14.4 6.5l3.1 3.1" fill="none" stroke="currentColor" stroke-width="1.5" />
+          </svg>
+          <span>Bleistift</span>
+        </button>
+        <button type="button" role="radio" aria-checked="false" data-mode="color" onclick="setInkMode('color')" title="Farbstift">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M4 20l1.3-4.4L16.2 4.7a1.9 1.9 0 0 1 2.7 0l.4.4a1.9 1.9 0 0 1 0 2.7L8.4 18.7 4 20z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" />
+            <path d="M4 20l1.3-4.4 3.1 3.1z" style="fill: var(--seg-ink, currentColor)" />
+            <path d="M6.6 14.3L16.2 4.7a1.9 1.9 0 0 1 2.7 0l.4.4a1.9 1.9 0 0 1 0 2.7l-9.6 9.6z" style="fill: var(--seg-ink, currentColor); opacity: 0.28" />
+          </svg>
+          <span>Farbstift</span>
+        </button>
+      </div>
+      <div class="ink-swatches" id="ink-swatches" role="radiogroup" aria-label="Farbe"></div>
     </div>
 
     <div id="compass-ui" class="compass-ui-pro">
@@ -3861,6 +4177,9 @@
       // true, solange ein Tutorial-Schritt mit helper: true läuft: neue Linien
       // und Zirkelbögen werden dann als Hilfslinien (hellgrau) gezeichnet.
       let drawHelpers = false;
+      // Stift: "pencil" (Bleistift) oder "color" (Farbstift in inkColor)
+      let inkMode = "pencil",
+        inkColor = "blue";
       function stampElements(records) {
         for (const rec of records)
           for (const n of rec.addedNodes)
@@ -3871,6 +4190,9 @@
                 (n.classList.contains("geo-line") || n.classList.contains("compass-trace"))
               )
                 n.classList.add("helper");
+              // Neue Linien bekommen die Farbe des Stifts (Hilfslinien bleiben grau)
+              if (n.classList.contains("geo-line") && !n.dataset.ink)
+                n.dataset.ink = drawHelpers ? "pencil" : currentInk();
             }
       }
       const seqObserver = new MutationObserver(stampElements);
@@ -11892,6 +12214,149 @@
         return line;
       }
 
+      // =====================================================================
+      // STIFTE: Bleistift (grau) oder Farbstift (6 Farben)
+      // ---------------------------------------------------------------------
+      // Neue Linien bekommen data-ink (stampElements); CSS malt den Strich mit
+      // einem Muster #ink-<farbe> (leichte Buntstift-/Grafit-Körnung).
+      // Zirkelbögen bleiben immer Bleistift, Tutorial-Hilfslinien grau.
+      // Nachträglich umfärben: Linie mit „Schieben“ antippen → Farbfelder in
+      // der Auswahl-Leiste (mit Rückgängig, Verlaufstyp "ink").
+      // =====================================================================
+      const INKS = [
+        { id: "red", name: "Rot", c: "#d62828" },
+        { id: "blue", name: "Blau", c: "#1f5fd6" },
+        { id: "green", name: "Grün", c: "#16883f" },
+        { id: "orange", name: "Orange", c: "#ea6f12" },
+        { id: "purple", name: "Lila", c: "#7c2fd0" },
+        { id: "brown", name: "Braun", c: "#8a5a2e" },
+      ];
+      const INK_PENCIL = { id: "pencil", name: "Bleistift", c: "#3a3a3a" };
+      const INK_STORE = "geometriewerkstatt_ink_v1";
+      const inkHex = (id) => (INKS.find((k) => k.id === id) || INK_PENCIL).c;
+      function currentInk() {
+        return inkMode === "pencil" ? "pencil" : inkColor;
+      }
+      // Körnung: Tile 6×6 App-Einheiten, helle „Papierlücken“ (+ beim
+      // Bleistift ein paar dunklere Grafitkörner)
+      function buildInkPatterns() {
+        const defs = canvas.querySelector("defs");
+        if (!defs) return;
+        // [x, y, Radius, Deckkraft] – unregelmäßig, damit kein Punktmuster entsteht
+        const light = [
+          [0.6, 0.9, 0.35, 0.3],
+          [2.9, 0.4, 0.22, 0.22],
+          [4.8, 1.6, 0.4, 0.25],
+          [6.3, 0.7, 0.2, 0.3],
+          [1.7, 2.6, 0.3, 0.18],
+          [3.6, 3.1, 0.42, 0.22],
+          [5.6, 3.8, 0.24, 0.3],
+          [0.9, 4.3, 0.38, 0.2],
+          [2.6, 4.6, 0.2, 0.28],
+          [6.6, 2.9, 0.3, 0.16],
+          [4.1, 0.2, 0.18, 0.2],
+        ];
+        const dark = [
+          [1.9, 0.5, 0.3, 0.28],
+          [5.0, 2.4, 0.26, 0.24],
+          [0.3, 3.2, 0.28, 0.26],
+          [3.3, 4.3, 0.22, 0.22],
+        ];
+        const dots = (list, fill, k) =>
+          list
+            .map(([x, y, r, o]) => `<circle cx="${x}" cy="${y}" r="${r}" fill="${fill}" fill-opacity="${(o * k).toFixed(2)}"/>`)
+            .join("");
+        for (const ink of [INK_PENCIL, ...INKS]) {
+          const p = document.createElementNS("http://www.w3.org/2000/svg", "pattern");
+          p.setAttribute("id", "ink-" + ink.id);
+          p.setAttribute("patternUnits", "userSpaceOnUse");
+          p.setAttribute("width", "7");
+          p.setAttribute("height", "5");
+          const pencil = ink.id === "pencil";
+          p.innerHTML =
+            `<rect width="7" height="5" fill="${ink.c}"/>` +
+            dots(light, "#fff", pencil ? 0.8 : 1) +
+            (pencil ? dots(dark, "#000", 1) : "");
+          defs.appendChild(p);
+        }
+      }
+      const swatchHtml = (ink, onclick) =>
+        `<button type="button" class="ink-swatch" role="radio" aria-checked="false" data-ink="${ink.id}" ` +
+        `style="--c:${ink.c}" title="${ink.name}" aria-label="${ink.name}" onclick="${onclick}('${ink.id}')"></button>`;
+      function buildInkUI() {
+        document.getElementById("ink-swatches").innerHTML = INKS.map((k) => swatchHtml(k, "pickInkColor")).join("");
+        document.getElementById("sel-swatches").innerHTML = [INK_PENCIL, ...INKS]
+          .map((k) => swatchHtml(k, "recolorSelected"))
+          .join("");
+      }
+      function syncInkUI() {
+        const ui = document.getElementById("ink-ui");
+        ui.dataset.mode = inkMode;
+        ui.style.setProperty("--seg-ink", inkHex(inkColor));
+        ui.querySelectorAll(".ink-seg button").forEach((b) =>
+          b.setAttribute("aria-checked", b.dataset.mode === inkMode ? "true" : "false"),
+        );
+        ui.querySelectorAll(".ink-swatch").forEach((b) =>
+          b.setAttribute("aria-checked", b.dataset.ink === inkColor ? "true" : "false"),
+        );
+        const pen = document.getElementById("btn-pen");
+        pen.style.setProperty("--pen-dot", inkHex(currentInk()));
+        pen.title =
+          "Stift: an den Kanten von Geodreieck oder Lineal zeichnen (S) – " +
+          (inkMode === "pencil" ? "Bleistift" : "Farbstift " + INKS.find((k) => k.id === inkColor).name);
+        try {
+          localStorage.setItem(INK_STORE, JSON.stringify({ inkMode, inkColor }));
+        } catch (e) {}
+      }
+      function popInk(el, cls) {
+        if (!el) return;
+        el.classList.remove(cls);
+        void el.offsetWidth; // Animation neu starten
+        el.classList.add(cls);
+      }
+      function setInkMode(mode) {
+        if (inkMode === mode) return;
+        inkMode = mode;
+        syncInkUI();
+        popInk(document.getElementById("btn-pen"), "dot-pop");
+      }
+      function pickInkColor(id) {
+        inkColor = id;
+        inkMode = "color";
+        syncInkUI();
+        popInk(document.querySelector(`#ink-swatches [data-ink="${id}"]`), "pop");
+        popInk(document.getElementById("btn-pen"), "dot-pop");
+      }
+      // Nachträglich umfärben (ausgewählte Linie). Wer eine Hilfslinie umfärbt,
+      // macht daraus eine normale Linie.
+      function applyInk(el, s) {
+        el.dataset.ink = s.ink;
+        el.classList.toggle("helper", s.helper);
+      }
+      function recolorSelected(id) {
+        const el = selectedElement;
+        if (!el || !el.classList.contains("geo-line")) return;
+        const before = { ink: el.dataset.ink || "pencil", helper: el.classList.contains("helper") };
+        const after = { ink: id, helper: false };
+        if (before.ink === after.ink && !before.helper) {
+          selectObject(null);
+          return;
+        }
+        applyInk(el, after);
+        historyManager.push({ type: "ink", el, before, after });
+        selectObject(null);
+      }
+      function initInk() {
+        try {
+          const s = JSON.parse(localStorage.getItem(INK_STORE) || "null");
+          if (s && (s.inkMode === "pencil" || s.inkMode === "color")) inkMode = s.inkMode;
+          if (s && INKS.some((k) => k.id === s.inkColor)) inkColor = s.inkColor;
+        } catch (e) {}
+        buildInkPatterns();
+        buildInkUI();
+        syncInkUI();
+      }
+
       function flipCompass() {
         if (!isCompassVisible) return;
         compass.flipped = !compass.flipped;
@@ -12851,6 +13316,7 @@
           e.target.closest("#tutorial-panel") ||
           e.target.closest("#compass-ui") ||
           e.target.closest("#selection-ui") ||
+          e.target.closest("#ink-ui") ||
           e.target.closest("#length-slider-ui") ||
           e.target.closest("#zoom-bar") ||
           e.target.closest("#zoom-chip")
@@ -12954,6 +13420,7 @@
           for (const [k, v] of [["x1", a.x], ["y1", a.y], ["x2", a.x], ["y2", a.y]])
             interact.tempEl.setAttribute(k, v);
           interact.tempEl.setAttribute("class", "geo-line pen-preview");
+          if (!drawHelpers) interact.tempEl.dataset.ink = currentInk();
           previewLayer.appendChild(interact.tempEl);
           showPenTip(a);
           return;
@@ -13797,6 +14264,17 @@
           !!selectedElement && selectedElement.classList.contains("geo-point-marker");
         const renameBtn = document.getElementById("btn-rename");
         if (renameBtn) renameBtn.style.display = isPoint ? "inline-flex" : "none";
+        // Linie ausgewählt → Farbfelder zum Umfärben
+        const isLine = !!selectedElement && selectedElement.classList.contains("geo-line");
+        if (selUi) selUi.classList.toggle("is-line", isLine);
+        if (isLine) {
+          const cur = selectedElement.classList.contains("helper")
+            ? ""
+            : selectedElement.dataset.ink || "pencil";
+          document
+            .querySelectorAll("#sel-swatches .ink-swatch")
+            .forEach((b) => b.setAttribute("aria-checked", b.dataset.ink === cur ? "true" : "false"));
+        }
       }
 
       // Löscht das ausgewählte Objekt – mit Undo, inkl. Einrast-Punkten,
@@ -14058,6 +14536,9 @@
             case "angle-reflex":
               updateAngleState(last.path, false);
               break;
+            case "ink":
+              applyInk(last.el, last.before);
+              break;
           }
 
           if (last.type === "point") {
@@ -14092,6 +14573,9 @@
               break;
             case "angle-reflex":
               updateAngleState(next.path, false);
+              break;
+            case "ink":
+              applyInk(next.el, next.after);
               break;
           }
 
@@ -14519,6 +15003,7 @@
         update();
       })();
 
+      initInk();
       setTool("select");
       updateHistoryButtons();
       updateView();
