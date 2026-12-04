@@ -1213,6 +1213,14 @@
       }
       /* Farbstifte: Strich mit leichter Buntstift-Körnung (Muster #ink-…,
          erzeugt von buildInkPatterns()); Farbe steht in data-ink */
+      /* Bleistift-Linien sehen aus wie Zirkelbögen: fein und grau */
+      .geo-line[data-ink="pencil"] {
+        stroke-width: 1.5;
+      }
+      .geo-line[data-ink="black"],
+      #preview-layer .geo-line[data-ink="black"] {
+        stroke: url(#ink-black) #1c1c1c;
+      }
       .geo-line[data-ink="red"],
       #preview-layer .geo-line[data-ink="red"] {
         stroke: url(#ink-red) #d62828;
@@ -2197,7 +2205,7 @@
         display: flex;
         align-items: center;
         gap: 4px;
-        max-width: 280px;
+        max-width: 330px;
         padding: 0 2px;
         overflow: hidden;
         transition:
@@ -2248,6 +2256,13 @@
         opacity: 1;
         transform: scale(1);
       }
+      /* Bleistift-Feld (Umfärben): hellgraue Grafit-Schraffur */
+      .ink-swatch[data-ink="pencil"]::before {
+        background: repeating-linear-gradient(135deg, #a3a3a3 0 2.5px, #8a8a8a 2.5px 5px);
+      }
+      .ink-swatch[data-ink="pencil"]::after {
+        border-color: #8a8a8a;
+      }
       .ink-swatch[aria-checked="true"]::before {
         transform: scale(0.82);
       }
@@ -2292,11 +2307,14 @@
           padding: 0 10px;
         }
         .ink-swatch {
-          width: 34px;
-          height: 34px;
+          width: 32px;
+          height: 32px;
         }
         .ink-swatch::before {
-          inset: 6px;
+          inset: 5px;
+        }
+        .ink-swatches {
+          gap: 2px;
         }
         .ink-ui {
           gap: 3px;
@@ -2338,8 +2356,11 @@
           display: none;
         }
         .sel-swatches .ink-swatch {
-          width: 30px;
-          height: 30px;
+          width: 29px;
+          height: 29px;
+        }
+        .sel-swatches .ink-swatch::before {
+          inset: 5px;
         }
       }
       @media (prefers-reduced-motion: reduce) {
@@ -2705,6 +2726,9 @@
           stroke-width: 2;
         }
         .compass-trace {
+          stroke-width: 1.2;
+        }
+        .geo-line[data-ink="pencil"] {
           stroke-width: 1.2;
         }
         .geo-line.helper {
@@ -4179,7 +4203,7 @@
       let drawHelpers = false;
       // Stift: "pencil" (Bleistift) oder "color" (Farbstift in inkColor)
       let inkMode = "pencil",
-        inkColor = "blue";
+        inkColor = "black"; // Farbstift: Schwarz ist Standard
       function stampElements(records) {
         for (const rec of records)
           for (const n of rec.addedNodes)
@@ -12224,6 +12248,7 @@
       // der Auswahl-Leiste (mit Rückgängig, Verlaufstyp "ink").
       // =====================================================================
       const INKS = [
+        { id: "black", name: "Schwarz", c: "#1c1c1c" },
         { id: "red", name: "Rot", c: "#d62828" },
         { id: "blue", name: "Blau", c: "#1f5fd6" },
         { id: "green", name: "Grün", c: "#16883f" },
@@ -12232,7 +12257,7 @@
         { id: "brown", name: "Braun", c: "#8a5a2e" },
       ];
       const INK_PENCIL = { id: "pencil", name: "Bleistift", c: "#3a3a3a" };
-      const INK_STORE = "geometriewerkstatt_ink_v1";
+      const INK_STORE = "geometriewerkstatt_ink_v2";
       const inkHex = (id) => (INKS.find((k) => k.id === id) || INK_PENCIL).c;
       function currentInk() {
         return inkMode === "pencil" ? "pencil" : inkColor;
@@ -12300,7 +12325,8 @@
           b.setAttribute("aria-checked", b.dataset.ink === inkColor ? "true" : "false"),
         );
         const pen = document.getElementById("btn-pen");
-        pen.style.setProperty("--pen-dot", inkHex(currentInk()));
+        // Bleistift: hellgrauer Punkt (wie der Strich)
+        pen.style.setProperty("--pen-dot", inkMode === "pencil" ? "#8f8f8f" : inkHex(inkColor));
         pen.title =
           "Stift: an den Kanten von Geodreieck oder Lineal zeichnen (S) – " +
           (inkMode === "pencil" ? "Bleistift" : "Farbstift " + INKS.find((k) => k.id === inkColor).name);
